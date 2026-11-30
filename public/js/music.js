@@ -263,13 +263,11 @@
   if (localStorage.getItem('sb_music') !== 'off') ui.player.classList.add('attn');
   const firstGesture = (e) => {
     if (ui.player.contains(e.target)) return;
-    window.removeEventListener('pointerdown', firstGesture, true);
-    window.removeEventListener('keydown', firstGesture, true);
+    ['touchend', 'click', 'keydown'].forEach((ev) => window.removeEventListener(ev, firstGesture, true));
     const enabled = !window.SB || !window.SB.store || !window.SB.store.settings || window.SB.store.settings.musicOn !== false;
     if (enabled && !playing && localStorage.getItem('sb_music') !== 'off') play();
   };
-  window.addEventListener('pointerdown', firstGesture, true);
-  window.addEventListener('keydown', firstGesture, true);
+  ['touchend', 'click', 'keydown'].forEach((ev) => window.addEventListener(ev, firstGesture, true));
 
   // o admin pode esconder o player nas configurações
   window.SBMusic = {
@@ -280,6 +278,9 @@
   };
   document.addEventListener('visibilitychange', () => {
     // mantém tocando em segundo plano; só reajusta o relógio se o navegador congelou
-    if (!document.hidden && playing && ctx && nextTime < ctx.currentTime) nextTime = ctx.currentTime + 0.05;
+    if (!document.hidden && playing && ctx) {
+      if (ctx.state !== 'running') ctx.resume();
+      if (nextTime < ctx.currentTime) nextTime = ctx.currentTime + 0.05;
+    }
   });
 })();

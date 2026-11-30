@@ -31,6 +31,11 @@
     return data;
   };
 
+  /* ---------------- Botão "voltar" do celular fecha janelas ---------------- */
+  let ignorePop = false;
+  function pushSheet() { try { if (!history.state || !history.state.sheet) history.pushState({ sheet: 1 }, ''); } catch {} }
+  function popSheet() { try { if (history.state && history.state.sheet) { ignorePop = true; history.back(); } } catch {} }
+
   /* ---------------- Toast / Modal ---------------- */
   SB.toast = function (msg, type = '') {
     const t = document.createElement('div');
@@ -43,12 +48,15 @@
   SB.openModal = function (html, onMount) {
     const bg = $('#modalBg');
     $('#modal').innerHTML = html;
+    if (bg.classList.contains('hidden') && window.matchMedia('(max-width: 760px)').matches && typeof pushSheet === 'function') pushSheet();
     bg.classList.remove('hidden');
     document.body.style.overflow = 'hidden';
     $$('[data-close]', bg).forEach((b) => b.addEventListener('click', SB.closeModal));
     if (onMount) onMount($('#modal'));
   };
-  SB.closeModal = function () {
+  SB.closeModal = function (raw) {
+    if ($('#modalBg').classList.contains('hidden')) return;
+    if (raw !== true) popSheet();
     $('#modalBg').classList.add('hidden');
     $('#modal').innerHTML = '';
     if (!$('#drawer').classList.contains('open')) document.body.style.overflow = '';
@@ -223,8 +231,13 @@
 
   // Cliques nos cards (adicionar / ações admin)
   document.addEventListener('click', async (e) => {
-    const btn = e.target.closest('[data-act]');
-    if (!btn) return;
+    let btn = e.target.closest('[data-act]');
+    if (!btn) {
+      const c = e.target.closest('.card');
+      if (!c || e.target.closest('.card-admin, a')) return;
+      btn = c.querySelector('[data-act="add"]');
+      if (!btn || btn.disabled) return;
+    }
     const card = btn.closest('.card'); if (!card) return;
     const p = SB.store.products.find((x) => x.id === card.dataset.id); if (!p) return;
     const act = btn.dataset.act;
@@ -313,7 +326,8 @@
     const ex = cart.find((i) => i.key === key);
     if (ex) ex.qty += qty; else cart.push({ key, productId: p.id, flavorId: flavorId || '', qty, note });
     saveCart(); renderCart();
-    const cb = $('#cartBtn'); cb.classList.remove('bump'); void cb.offsetWidth; cb.classList.add('bump');
+    [$('#cartBtn'), $('#tabCart')].forEach((cb) => { cb.classList.remove('bump'); void cb.offsetWidth; cb.classList.add('bump'); });
+    try { if (navigator.vibrate) navigator.vibrate(18); } catch {}
     SB.toast(`🥤 ${p.name} adicionado!`, 'ok');
   }
 
@@ -335,6 +349,7 @@
     const lines = cartLines();
     const count = lines.reduce((a, l) => a + l.qty, 0);
     $('#cartCount').textContent = count;
+    const tc = $('#tabCartCount'); tc.textContent = count; tc.classList.toggle('zero', !count);
     if (!lines.length) {
       $('#cartItems').innerHTML = `<div class="cart-empty"><div>🏝️</div><p>Seu carrinho está vazio.<br>Bora escolher um copão?</p><a href="#cardapio" data-link class="btn btn-yellow" id="goMenu">Ver bebidas</a></div>`;
       $('#checkoutForm').classList.add('hidden');
@@ -377,9 +392,15 @@
     saveCart(); renderCart();
   });
 
-  function openDrawer() { $('#drawer').classList.add('open'); $('#drawerBg').classList.remove('hidden'); document.body.style.overflow = 'hidden'; $('#drawer').setAttribute('aria-hidden', 'false'); }
-  function closeDrawer() { $('#drawer').classList.remove('open'); $('#drawerBg').classList.add('hidden'); if ($('#modalBg').classList.contains('hidden')) document.body.style.overflow = ''; $('#drawer').setAttribute('aria-hidden', 'true'); }
+  window.addEventListener('popstate', () => {
+    if (ignorePop) { ignorePop = false; return; }
+    if (!$('#modalBg').classList.contains('hidden')) SB.closeModal(true);
+    else if ($('#drawer').classList.contains('open')) closeDrawer(true);
+  });
+  function openDrawer() { pushSheet(); $('#drawer').classList.add('open'); $('#drawerBg').classList.remove('hidden'); document.body.style.overflow = 'hidden'; $('#drawer').setAttribute('aria-hidden', 'false'); }
+  function closeDrawer(raw) { if (!$('#drawer').classList.contains('open')) return; if (raw !== true) popSheet(); $('#drawer').classList.remove('open'); $('#drawerBg').classList.add('hidden'); if ($('#modalBg').classList.contains('hidden')) document.body.style.overflow = ''; $('#drawer').setAttribute('aria-hidden', 'true'); }
   $('#cartBtn').addEventListener('click', openDrawer);
+  $('#tabCart').addEventListener('click', openDrawer);
   $('#closeDrawer').addEventListener('click', closeDrawer);
   $('#drawerBg').addEventListener('click', closeDrawer);
   $('#cartItems').addEventListener('click', (e) => { if (e.target.closest('#goMenu')) closeDrawer(); });
@@ -443,7 +464,7 @@
     ].filter((x) => x !== null).join('\n');
     const url = wppLink(msg);
     if (win) win.location.href = url; else location.href = url;
-    cart = []; saveCart(); renderCart(); closeDrawer();
+    cart = []; saveCart(); renderCart(); closeDrawer(true);
     $('#coNote').value = '';
     btn.textContent = 'Enviar pedido no WhatsApp';
     SB.openModal(`
@@ -464,7 +485,11 @@
     if (!VIEWS.includes(v)) v = 'inicio';
     $$('.view').forEach((el) => el.classList.toggle('active', el.id === 'view-' + v));
     $$('.nav-links a').forEach((a) => a.classList.toggle('active', a.getAttribute('href') === '#' + v));
+    $$('#tabbar a').forEach((a) => a.classList.toggle('active', a.dataset.v === v));
+    document.body.className = document.body.className.replace(/\bv-\S+/g, '').trim() + ' v-' + v;
     $('#navLinks').classList.remove('open');
+    if ($('#drawer').classList.contains('open')) closeDrawer(true);
+    if (!$('#modalBg').classList.contains('hidden')) SB.closeModal(true);
     if (v === 'contato') { const mf = $('#mapFrame'); if (mf.dataset.src && mf.src !== mf.dataset.src) mf.src = mf.dataset.src; }
     if (location.hash === '#destaques') setTimeout(() => $('#destaques').scrollIntoView({ behavior: 'smooth' }), 50);
     else window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
@@ -504,6 +529,25 @@
       try { SB.store = JSON.parse(ev.data); SB.renderAll(); } catch {}
     });
   }
+
+  /* Altura real visível (barra do navegador e teclado mudam isso no celular) */
+  (function viewport() {
+    const vv = window.visualViewport;
+    let base = window.innerHeight;
+    const set = () => {
+      const h = vv ? vv.height : window.innerHeight;
+      document.documentElement.style.setProperty('--app-h', h + 'px');
+      const focused = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+      if (!focused) base = Math.max(base, window.innerHeight);
+      document.body.classList.toggle('kb-open', !!(focused && h < base * 0.78));
+      if (vv && document.body.classList.contains('v-chat')) window.scrollTo(0, 0);
+    };
+    (vv || window).addEventListener('resize', set);
+    window.addEventListener('orientationchange', () => { base = 0; setTimeout(set, 300); });
+    document.addEventListener('focusin', () => setTimeout(set, 250));
+    document.addEventListener('focusout', () => setTimeout(set, 250));
+    set();
+  })();
 
   $('#year').textContent = new Date().getFullYear();
   (async function init() {

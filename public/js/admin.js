@@ -65,16 +65,16 @@
       <thead><tr><th></th><th>Nome</th><th>Categoria</th><th>Preço (R$)</th><th>Promo (R$)</th><th>Estoque</th><th>Gelo?</th><th>Ativo</th><th>Destaque</th><th></th></tr></thead>
       <tbody>${list.map((p) => `
         <tr data-id="${esc(p.id)}" class="${p.active ? '' : 'off'}">
-          <td><div class="thumb" style="background:${esc(p.color)}33">${esc(p.emoji || '🥤')}</div></td>
-          <td class="w-name"><input data-f="name" value="${esc(p.name)}" maxlength="80" /></td>
-          <td><select data-f="category">${cats.map((c) => `<option ${c === p.category ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></td>
-          <td><input class="w-num" data-f="price" type="number" step="0.01" min="0" value="${p.price}" /></td>
-          <td><input class="w-num" data-f="promoPrice" type="number" step="0.01" min="0" value="${p.promoPrice == null ? '' : p.promoPrice}" placeholder="—" /></td>
-          <td><div class="stock-ctrl"><button data-s="-1">−</button><input class="w-num" style="width:64px" data-f="stock" type="number" min="0" value="${p.stock}" /><button data-s="1">+</button></div></td>
-          <td><input type="checkbox" data-f="needsIce" ${p.needsIce ? 'checked' : ''} /></td>
-          <td><input type="checkbox" data-f="active" ${p.active ? 'checked' : ''} /></td>
-          <td><input type="checkbox" data-f="featured" ${p.featured ? 'checked' : ''} /></td>
-          <td><div class="row-actions">
+          <td class="thumb-cell"><div class="thumb" style="background:${esc(p.color)}33">${esc(p.emoji || '🥤')}</div></td>
+          <td class="w-name full" data-label="Nome"><input data-f="name" value="${esc(p.name)}" maxlength="80" /></td>
+          <td class="full" data-label="Categoria"><select data-f="category">${cats.map((c) => `<option ${c === p.category ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></td>
+          <td data-label="Preço (R$)"><input class="w-num" data-f="price" type="number" inputmode="decimal" step="0.01" min="0" value="${p.price}" /></td>
+          <td data-label="Promoção (R$)"><input class="w-num" data-f="promoPrice" inputmode="decimal" type="number" step="0.01" min="0" value="${p.promoPrice == null ? '' : p.promoPrice}" placeholder="—" /></td>
+          <td class="full" data-label="Estoque"><div class="stock-ctrl"><button data-s="-1">−</button><input class="w-num" style="width:64px" data-f="stock" type="number" inputmode="numeric" min="0" value="${p.stock}" /><button data-s="1">+</button></div></td>
+          <td class="chk" data-label="Escolhe gelo"><input type="checkbox" data-f="needsIce" ${p.needsIce ? 'checked' : ''} /></td>
+          <td class="chk" data-label="Ativo"><input type="checkbox" data-f="active" ${p.active ? 'checked' : ''} /></td>
+          <td class="chk" data-label="Destaque"><input type="checkbox" data-f="featured" ${p.featured ? 'checked' : ''} /></td>
+          <td class="full"><div class="row-actions">
             <button class="icon-btn" data-a="up" title="Subir">↑</button>
             <button class="icon-btn" data-a="edit" title="Editar tudo">✏️</button>
             <button class="icon-btn danger" data-a="del" title="Remover">🗑️</button>
@@ -249,12 +249,12 @@
       <thead><tr><th>Cor</th><th>Sabor</th><th>Adicional (R$)</th><th>Estoque</th><th>Ativo</th><th></th></tr></thead>
       <tbody>${SB.store.flavors.map((f) => `
         <tr data-id="${esc(f.id)}" class="${f.active ? '' : 'off'}">
-          <td><input type="color" data-f="color" value="${esc(f.color)}" /></td>
-          <td class="w-name"><input data-f="name" value="${esc(f.name)}" maxlength="40" /></td>
-          <td><input class="w-num" data-f="price" type="number" step="0.01" min="0" value="${f.price}" /></td>
-          <td><div class="stock-ctrl"><button data-s="-1">−</button><input class="w-num" style="width:64px" data-f="stock" type="number" min="0" value="${f.stock}" /><button data-s="1">+</button></div></td>
-          <td><input type="checkbox" data-f="active" ${f.active ? 'checked' : ''} /></td>
-          <td><button class="icon-btn danger" data-a="del" title="Remover">🗑️</button></td>
+          <td data-label="Cor"><input type="color" data-f="color" value="${esc(f.color)}" /></td>
+          <td class="w-name" data-label="Sabor"><input data-f="name" value="${esc(f.name)}" maxlength="40" /></td>
+          <td data-label="Adicional (R$)"><input class="w-num" inputmode="decimal" data-f="price" type="number" step="0.01" min="0" value="${f.price}" /></td>
+          <td data-label="Estoque"><div class="stock-ctrl"><button data-s="-1">−</button><input class="w-num" style="width:64px" data-f="stock" type="number" inputmode="numeric" min="0" value="${f.stock}" /><button data-s="1">+</button></div></td>
+          <td class="chk" data-label="Ativo"><input type="checkbox" data-f="active" ${f.active ? 'checked' : ''} /></td>
+          <td style="text-align:right"><button class="icon-btn danger" data-a="del" title="Remover">🗑️</button></td>
         </tr>`).join('')}</tbody>`;
   }
   async function updateFlavor(id, patch) {
