@@ -20,9 +20,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:wght@400;500;600;700;800&family=Pacifico&display=swap" rel="stylesheet" />
+  <link rel="preload" as="image" href="/img/bg-landscape.jpg" />
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
+  <!-- vídeo de fundo (pôr do sol) -->
+  <div class="bg-video" aria-hidden="true">
+    <video id="bgVideo" muted playsinline webkit-playsinline autoplay loop preload="auto" disablepictureinpicture></video>
+    <div class="bg-overlay" id="bgOverlay"></div>
+  </div>
   <!-- ====== TOPO ====== -->
   <div class="ticker" id="ticker"><div class="ticker-track" id="tickerTrack"></div></div>
 
@@ -496,7 +502,7 @@
       <div class="pl-text"><small>Smoke Beach Radio</small><b id="plTrack">Toque o play 🎧</b></div>
     </div>
     <button class="pl-btn small" id="plNext" aria-label="Próxima">⏭</button>
-    <input type="range" id="plVol" min="0" max="100" value="55" aria-label="Volume" />
+    <input type="range" id="plVol" min="0" max="100" value="35" aria-label="Volume" />
     <button class="pl-btn small pl-min" id="plMin" aria-label="Minimizar">–</button>
   </div>
 

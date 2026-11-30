@@ -7,6 +7,7 @@
   'use strict';
 
   const STATIONS = [
+    { name: '🌅 Session Beach', file: '/audio/session-beach.mp3' },
     { name: '🌅 Sunset House', bpm: 120, wave: 'triangle', lead: 'marimba', seed: 7,
       chords: [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], rhythm: '1.1..1.1.1..1.1.' },
     { name: '🚤 Jetski Drive', bpm: 126, wave: 'sawtooth', lead: 'saw', seed: 21,
@@ -21,7 +22,9 @@
   function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
   let ctx, master, comp, analyser, sideBus, dryBus, reverb, revSend, delay, delaySend, noiseBuf;
-  let playing = false, stationIdx = 0, timer = null, nextTime = 0, step = 0, melody = [], vol = 0.55;
+  let playing = false, stationIdx = 0, timer = null, nextTime = 0, step = 0, melody = [], vol = 0.35;
+  let audioEl = null, audioSrcNode = null;
+  const FADE_IN = 9; // segundos até chegar no volume escolhido (entrada gradativa)
 
   function initAudio() {
     if (ctx) return;
@@ -177,7 +180,27 @@
     }
   }
 
+  function stopFile() { if (audioEl) { audioEl.pause(); } }
+  function startFile(st) {
+    if (!audioEl) {
+      audioEl = new Audio();
+      audioEl.loop = true;
+      audioEl.preload = 'auto';
+      audioEl.setAttribute('playsinline', '');
+      audioSrcNode = ctx.createMediaElementSource(audioEl);
+      const g = ctx.createGain(); g.gain.value = 0.9;
+      audioSrcNode.connect(g); g.connect(master);
+    }
+    if (!audioEl.src.endsWith(st.file)) audioEl.src = st.file;
+    audioEl.play().catch(() => {});
+  }
+
   function startLoop() {
+    const st0 = STATIONS[stationIdx];
+    clearInterval(timer);
+    ui.track.textContent = st0.name;
+    if (st0.file) { startFile(st0); return; }
+    stopFile();
     step = 0;
     nextTime = ctx.currentTime + 0.08;
     buildMelody(STATIONS[stationIdx]);
@@ -191,8 +214,11 @@
     initAudio();
     if (ctx.state === 'suspended') ctx.resume();
     playing = true;
-    master.gain.cancelScheduledValues(ctx.currentTime);
-    master.gain.setTargetAtTime(vol * 0.8, ctx.currentTime, 0.4);
+    const now = ctx.currentTime;
+    master.gain.cancelScheduledValues(now);
+    master.gain.setValueAtTime(Math.max(0.0001, master.gain.value), now);
+    master.gain.linearRampToValueAtTime(vol * 0.15, now + 1.5);
+    master.gain.linearRampToValueAtTime(vol * 0.8, now + FADE_IN);
     startLoop();
     ui.play.textContent = '❚❚';
     ui.play.setAttribute('aria-label', 'Pausar música');
@@ -203,14 +229,25 @@
   function pause() {
     playing = false;
     if (ctx) master.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
-    setTimeout(() => { if (!playing) { clearInterval(timer); if (ctx) ctx.suspend(); } }, 400);
+    setTimeout(() => { if (!playing) { clearInterval(timer); stopFile(); if (ctx) ctx.suspend(); } }, 400);
     ui.play.textContent = '▶';
     ui.play.setAttribute('aria-label', 'Tocar música');
     localStorage.setItem('sb_music', 'off');
   }
   function nextStation(auto) {
     stationIdx = (stationIdx + 1) % STATIONS.length;
-    if (playing) startLoop(); else ui.track.textContent = STATIONS[stationIdx].name;
+    if (playing) {
+      const now = ctx.currentTime;
+      master.gain.cancelScheduledValues(now);
+      master.gain.setValueAtTime(master.gain.value, now);
+      master.gain.linearRampToValueAtTime(0.0001, now + 0.6);
+      setTimeout(() => {
+        if (!playing) return;
+        startLoop();
+        const t = ctx.currentTime;
+        master.gain.linearRampToValueAtTime(vol * 0.8, t + 4);
+      }, 650);
+    } else ui.track.textContent = STATIONS[stationIdx].name;
     if (!auto) localStorage.setItem('sb_station', stationIdx);
   }
 
@@ -241,7 +278,7 @@
     min: document.getElementById('plMin')
   };
   stationIdx = Math.min(STATIONS.length - 1, Number(localStorage.getItem('sb_station')) || 0);
-  vol = Number(localStorage.getItem('sb_vol') || 55) / 100;
+  vol = Number(localStorage.getItem('sb_vol') || 35) / 100;
   ui.vol.value = Math.round(vol * 100);
   if (localStorage.getItem('sb_player_min') === '1') ui.player.classList.add('min');
 

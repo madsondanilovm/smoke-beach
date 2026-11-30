@@ -549,6 +549,44 @@
     set();
   })();
 
+  /* Vídeo de fundo: vertical no celular, horizontal no computador */
+  (function bgVideo() {
+    const v = $('#bgVideo');
+    const conn = navigator.connection || {};
+    if (conn.saveData || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; // economia de dados: fica a foto
+    let current = '';
+    const pick = () => {
+      const portrait = window.innerHeight > window.innerWidth;
+      const src = portrait ? '/video/bg-portrait.mp4' : '/video/bg-landscape.mp4';
+      if (src === current) return;
+      const t = v.currentTime || 0;
+      current = src;
+      v.poster = portrait ? '/img/bg-portrait.jpg' : '/img/bg-landscape.jpg';
+      v.src = src;
+      v.addEventListener('loadeddata', function once() { v.removeEventListener('loadeddata', once); try { v.currentTime = t % (v.duration || 21.5); } catch {} }, { once: true });
+      v.play().catch(() => {});
+    };
+    v.addEventListener('playing', () => v.classList.add('on'));
+    pick();
+    let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(pick, 400); });
+    // se o navegador pausar (economia de bateria / aba em segundo plano), retoma
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && v.paused) v.play().catch(() => {}); });
+    ['touchend', 'click'].forEach((ev) => window.addEventListener(ev, () => { if (v.paused) v.play().catch(() => {}); }, { once: true, passive: true }));
+  })();
+
+  /* Escurece o fundo conforme a pessoa desce na página inicial */
+  (function overlay() {
+    const root = document.documentElement;
+    const upd = () => {
+      const home = document.body.classList.contains('v-inicio');
+      const k = home ? Math.min(1, window.scrollY / (window.innerHeight * 0.8)) : 1;
+      root.style.setProperty('--ov', (0.3 + k * 0.38).toFixed(3));
+    };
+    window.addEventListener('scroll', upd, { passive: true });
+    document.addEventListener('sb:route', upd);
+    upd();
+  })();
+
   $('#year').textContent = new Date().getFullYear();
   (async function init() {
     await loadStore();
