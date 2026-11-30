@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: smoke-beach
+    runtime: node
+    plan: free
+    buildCommand: "echo 'sem dependencias para instalar'"
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: UPSTASH_REDIS_REST_URL
+        sync: false
+      - key: UPSTASH_REDIS_REST_TOKEN
+        sync: false

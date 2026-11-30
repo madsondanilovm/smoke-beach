@@ -1,0 +1,15 @@
+{
+  "name": "smoke-beach",
+  "version": "1.0.0",
+  "description": "Smoke Beach — Adega & Copão: cardápio, pedidos pelo WhatsApp, bate-papo global e painel admin.",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "dev": "ADMIN_PASSWORD=admin123 node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "UNLICENSED"
+}

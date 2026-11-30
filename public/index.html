@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Smoke Beach • Adega & Copão</title>
+  <meta name="description" content="Smoke Beach — adega e copão com gelo de sabor. Monte seu drink e peça direto no WhatsApp." />
+  <meta name="theme-color" content="#0a1530" />
+  <meta property="og:title" content="Smoke Beach • Adega & Copão" />
+  <meta property="og:description" content="Copão com gelo de sabor, combos e bate-papo da galera. Peça pelo WhatsApp!" />
+  <meta property="og:image" content="/img/logo.png" />
+  <link rel="icon" type="image/png" href="/img/favicon.png" />
+  <link rel="apple-touch-icon" href="/img/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:wght@400;500;600;700;800&family=Pacifico&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <!-- ====== TOPO ====== -->
+  <div class="ticker" id="ticker"><div class="ticker-track" id="tickerTrack"></div></div>
+
+  <header class="nav" id="nav">
+    <a href="#inicio" class="nav-brand" data-link>
+      <img src="/img/logo.png" alt="Smoke Beach" />
+      <span class="brand-word">Smoke <b>Beach</b></span>
+    </a>
+    <nav class="nav-links" id="navLinks">
+      <a href="#inicio" data-link>Início</a>
+      <a href="#cardapio" data-link>Bebidas</a>
+      <a href="#sobre" data-link>Sobre nós</a>
+      <a href="#contato" data-link>Contato</a>
+      <a href="#chat" data-link class="nav-chat">Bate-papo <span class="dot-live"></span></a>
+      <a href="#admin" data-link class="nav-admin hidden" id="navAdmin">👑 Admin</a>
+    </nav>
+    <div class="nav-actions">
+      <span class="open-badge" id="openBadge">● Aberto</span>
+      <button class="cart-btn" id="cartBtn" aria-label="Abrir carrinho">
+        <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM5.2 4l.4 2H21l-2.2 8.4a2 2 0 0 1-1.9 1.6H8.3a2 2 0 0 1-2-1.6L4.1 2H1V0h4.8l.4 2Z" transform="translate(0 1)"/></svg>
+        <span class="cart-count" id="cartCount">0</span>
+      </button>
+      <button class="burger" id="burger" aria-label="Menu"><span></span><span></span><span></span></button>
+    </div>
+  </header>
+
+  <main id="app">
+    <!-- ====== INÍCIO ====== -->
+    <section class="view" id="view-inicio">
+      <div class="hero">
+        <svg class="scene" viewBox="0 0 1440 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#0b1236"/>
+              <stop offset=".35" stop-color="#3a1d5c"/>
+              <stop offset=".62" stop-color="#d94a5a"/>
+              <stop offset=".78" stop-color="#ff9a3c"/>
+              <stop offset="1" stop-color="#ffd56b"/>
+            </linearGradient>
+            <radialGradient id="sunG" cx=".5" cy=".5" r=".5">
+              <stop offset="0" stop-color="#fff6b0"/>
+              <stop offset=".55" stop-color="#ffd23f"/>
+              <stop offset="1" stop-color="#ff7a1a"/>
+            </radialGradient>
+            <radialGradient id="glow" cx=".5" cy=".5" r=".5">
+              <stop offset="0" stop-color="#ffcf5a" stop-opacity=".75"/>
+              <stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#ff8f5a"/>
+              <stop offset=".12" stop-color="#2b5c9a"/>
+              <stop offset="1" stop-color="#0a2a55"/>
+            </linearGradient>
+            <linearGradient id="sand" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#e9c48a"/>
+              <stop offset="1" stop-color="#b98a4e"/>
+            </linearGradient>
+            <clipPath id="sunClip"><rect x="0" y="0" width="1440" height="520"/></clipPath>
+          </defs>
+          <rect width="1440" height="800" fill="url(#sky)"/>
+          <g class="stars">
+            <circle cx="120" cy="60" r="1.6"/><circle cx="300" cy="120" r="1.2"/><circle cx="520" cy="40" r="1.5"/>
+            <circle cx="760" cy="90" r="1"/><circle cx="980" cy="50" r="1.7"/><circle cx="1180" cy="130" r="1.2"/>
+            <circle cx="1340" cy="70" r="1.5"/><circle cx="640" cy="160" r="1"/><circle cx="1060" cy="180" r="1.1"/>
+          </g>
+          <g class="clouds">
+            <g class="cloud c1"><ellipse cx="200" cy="230" rx="120" ry="18"/><ellipse cx="260" cy="218" rx="70" ry="16"/></g>
+            <g class="cloud c2"><ellipse cx="1100" cy="270" rx="150" ry="16"/><ellipse cx="1040" cy="258" rx="80" ry="14"/></g>
+            <g class="cloud c3"><ellipse cx="700" cy="200" rx="100" ry="12"/></g>
+          </g>
+          <circle class="sun-glow" cx="720" cy="470" r="330" fill="url(#glow)"/>
+          <g clip-path="url(#sunClip)">
+            <circle class="sun" cx="720" cy="470" r="150" fill="url(#sunG)"/>
+            <g fill="#ff8f5a" opacity=".55">
+              <rect x="560" y="455" width="320" height="6"/><rect x="560" y="478" width="320" height="8"/><rect x="560" y="502" width="320" height="10"/>
+            </g>
+          </g>
+          <!-- birds -->
+          <g class="birds" fill="none" stroke="#1a0f2a" stroke-width="3" stroke-linecap="round">
+            <path d="M380 260 q10 -10 20 0 q10 -10 20 0"/><path d="M430 240 q8 -8 16 0 q8 -8 16 0"/><path d="M1010 300 q9 -9 18 0 q9 -9 18 0"/>
+          </g>
+          <rect y="515" width="1440" height="285" fill="url(#sea)"/>
+          <g class="sun-reflex" fill="#ffd56b">
+            <rect x="660" y="525" width="120" height="4" rx="2" opacity=".9"/>
+            <rect x="630" y="545" width="180" height="4" rx="2" opacity=".7"/>
+            <rect x="680" y="568" width="80" height="4" rx="2" opacity=".6"/>
+            <rect x="610" y="592" width="220" height="3" rx="2" opacity=".45"/>
+          </g>
+          <!-- lancha ao fundo -->
+          <g class="boat" transform="translate(1000 520)">
+            <path d="M0 18 L120 18 L105 32 L12 32 Z" fill="#f4f1ea"/>
+            <path d="M30 18 L58 2 L92 2 L100 18 Z" fill="#e8e3d6"/>
+            <path d="M60 5 L88 5 L94 16 L52 16 Z" fill="#1f3a63"/>
+            <rect x="8" y="24" width="96" height="3" fill="#ff3d7f"/>
+            <path class="wake" d="M120 28 q30 4 60 0 q30 -4 60 0" stroke="#ffffff" stroke-opacity=".6" stroke-width="3" fill="none"/>
+          </g>
+          <!-- veleiro -->
+          <g class="sail" transform="translate(260 470)">
+            <path d="M30 0 L30 48 L2 48 Z" fill="#fff3dd" opacity=".85"/>
+            <path d="M34 8 L34 48 L58 48 Z" fill="#ffd23f" opacity=".85"/>
+            <path d="M-4 50 L66 50 L58 60 L4 60 Z" fill="#2b1838"/>
+          </g>
+          <!-- ondas -->
+          <g class="waves">
+            <path class="wave w1" d="M0 620 Q 60 605 120 620 T 240 620 T 360 620 T 480 620 T 600 620 T 720 620 T 840 620 T 960 620 T 1080 620 T 1200 620 T 1320 620 T 1440 620 T 1560 620 T 1680 620 V 800 H 0 Z" fill="#1e4f8c" opacity=".7"/>
+            <path class="wave w2" d="M0 660 Q 80 640 160 660 T 320 660 T 480 660 T 640 660 T 800 660 T 960 660 T 1120 660 T 1280 660 T 1440 660 T 1600 660 T 1760 660 V 800 H 0 Z" fill="#14407a" opacity=".85"/>
+          </g>
+          <!-- jetski -->
+          <g class="jetski">
+            <g transform="translate(0 0)">
+              <path class="spray" d="M-70 40 q-30 -20 -60 -6 q-30 14 -60 -4" stroke="#ffffff" stroke-width="4" fill="none" opacity=".7"/>
+              <path class="spray" d="M-60 50 q-40 -8 -90 4" stroke="#bfe8ff" stroke-width="3" fill="none" opacity=".6"/>
+              <path d="M-60 40 L60 40 Q86 40 96 26 L70 22 L40 14 L-10 14 L-40 24 L-60 28 Z" fill="#ffd23f"/>
+              <path d="M-60 40 L60 40 Q78 40 88 32 L-56 34 Z" fill="#111"/>
+              <path d="M-10 14 L40 14 L30 4 L0 4 Z" fill="#111"/>
+              <path d="M-40 24 L-10 14 L0 22 L-30 30 Z" fill="#ff3d7f"/>
+              <!-- piloto -->
+              <circle cx="6" cy="-30" r="10" fill="#f0c9a0"/>
+              <path d="M-4 -34 Q6 -48 18 -34 Z" fill="#ffd23f"/>
+              <path d="M-2 -20 L14 -20 L18 6 L-6 6 Z" fill="#ff3d7f"/>
+              <path d="M14 -14 L36 -4" stroke="#f0c9a0" stroke-width="5" stroke-linecap="round"/>
+              <path d="M-6 6 L-16 22 M14 6 L24 20" stroke="#1d2a4a" stroke-width="6" stroke-linecap="round"/>
+            </g>
+          </g>
+          <path class="wave w3" d="M0 700 Q 90 680 180 700 T 360 700 T 540 700 T 720 700 T 900 700 T 1080 700 T 1260 700 T 1440 700 T 1620 700 T 1800 700 V 800 H 0 Z" fill="#0d3366"/>
+          <!-- areia + coqueiros -->
+          <path d="M0 740 Q 360 700 720 735 T 1440 725 V 800 H 0 Z" fill="url(#sand)"/>
+          <g class="palm p-left" fill="#130a1d">
+            <path d="M120 800 C 130 700 150 600 190 520 L 200 524 C 166 600 150 700 146 800 Z"/>
+            <path d="M195 520 C 140 480 80 490 40 520 C 90 500 140 505 190 530 Z"/>
+            <path d="M195 520 C 170 460 120 430 70 430 C 120 445 160 480 188 528 Z"/>
+            <path d="M195 520 C 230 460 290 440 340 450 C 290 460 240 490 202 530 Z"/>
+            <path d="M195 520 C 250 500 310 520 350 560 C 300 535 250 525 200 532 Z"/>
+            <path d="M195 520 C 200 470 230 430 260 410 C 235 445 215 480 202 525 Z"/>
+          </g>
+          <g class="palm p-right" fill="#130a1d" transform="translate(1440 0) scale(-1 1)">
+            <path d="M80 800 C 90 690 120 600 170 540 L 180 546 C 140 610 112 700 106 800 Z"/>
+            <path d="M175 540 C 120 500 60 510 20 540 C 70 520 120 525 170 550 Z"/>
+            <path d="M175 540 C 150 480 100 450 50 450 C 100 465 140 500 168 548 Z"/>
+            <path d="M175 540 C 210 480 270 460 320 470 C 270 480 220 510 182 550 Z"/>
+            <path d="M175 540 C 230 520 290 540 330 580 C 280 555 230 545 180 552 Z"/>
+          </g>
+          <!-- guarda-sol -->
+          <g transform="translate(1180 690)">
+            <path d="M0 0 L4 110" stroke="#2b1838" stroke-width="5"/>
+            <path d="M-80 10 Q 0 -60 86 12 Z" fill="#ff3d7f"/>
+            <path d="M-80 10 Q -40 -40 0 -26 Q -30 -10 -40 12 Z" fill="#ffd23f"/>
+            <path d="M86 12 Q 46 -40 0 -26 Q 30 -10 44 14 Z" fill="#19d3c5"/>
+          </g>
+        </svg>
+
+        <div class="hero-content">
+          <img class="hero-logo" src="/img/logo.png" alt="Smoke Beach logo" />
+          <h1 class="hero-title"><span>Smoke</span> <em>Beach</em></h1>
+          <p class="hero-slogan" id="heroSlogan">Adega & Copão • o drink mais gelado da orla</p>
+          <div class="hero-cta">
+            <a href="#cardapio" data-link class="btn btn-yellow btn-lg">🥤 Ver bebidas</a>
+            <a href="#" class="btn btn-wpp btn-lg" id="heroWpp" target="_blank" rel="noopener">
+              <svg viewBox="0 0 32 32" width="20" height="20"><path fill="currentColor" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3Zm0 23.7a10.7 10.7 0 0 1-5.5-1.5l-.4-.2-3.9 1 1-3.8-.3-.4A10.7 10.7 0 1 1 16 26.7Zm5.9-8c-.3-.2-1.9-1-2.2-1-.3-.1-.5-.2-.7.1l-1 1.3c-.2.2-.4.2-.7.1a8.8 8.8 0 0 1-4.4-3.8c-.3-.6.3-.5.9-1.7.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.7 3.7 0 0 0-1.1 2.7 6.4 6.4 0 0 0 1.3 3.4 14.6 14.6 0 0 0 5.6 5c2.1.9 2.9 1 4 .8a3.4 3.4 0 0 0 2.2-1.6 2.8 2.8 0 0 0 .2-1.6c-.1-.1-.3-.2-.6-.3Z"/></svg>
+              Pedir no WhatsApp
+            </a>
+          </div>
+          <div class="hero-chips">
+            <span>🧊 Gelo de sabor</span><span>🚤 Entrega rápida</span><span>🎧 Som na caixa</span>
+          </div>
+        </div>
+        <a href="#destaques" class="scroll-hint" aria-label="Rolar">▼</a>
+      </div>
+
+      <div class="container" id="destaques">
+        <div class="section-head">
+          <span class="kicker">Os mais pedidos</span>
+          <h2>Destaques da <em>casa</em></h2>
+        </div>
+        <div class="grid products" id="featuredGrid"></div>
+        <div class="center"><a href="#cardapio" data-link class="btn btn-outline">Ver cardápio completo →</a></div>
+      </div>
+
+      <div class="how">
+        <div class="container">
+          <div class="section-head light">
+            <span class="kicker">Simples assim</span>
+            <h2>Como <em>pedir</em></h2>
+          </div>
+          <div class="steps">
+            <div class="step"><div class="step-n">1</div><div class="step-ic">🥤</div><h3>Escolha o copão</h3><p>Navegue pelo cardápio e escolha seu drink favorito.</p></div>
+            <div class="step"><div class="step-n">2</div><div class="step-ic">🧊</div><h3>Escolha o gelo</h3><p>Coco, maracujá, melancia, maçã verde... você decide o sabor.</p></div>
+            <div class="step"><div class="step-n">3</div><div class="step-ic">📲</div><h3>Envie no WhatsApp</h3><p>Seu pedido vai prontinho pro nosso WhatsApp. É só confirmar!</p></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="container split">
+        <div class="split-text">
+          <span class="kicker">Bate-papo ao vivo</span>
+          <h2>Cola no <em>chat</em> da galera</h2>
+          <p>Entre no bate-papo global da Smoke Beach, escolha seu nickname e troque ideia com todo mundo que está online agora.</p>
+          <a href="#chat" data-link class="btn btn-yellow">💬 Entrar no bate-papo</a>
+        </div>
+        <div class="split-card chat-preview">
+          <div class="cp-msg"><b class="r-admin">👑 SmokeBeach</b> Bem-vindos à orla mais gelada! 🌴</div>
+          <div class="cp-msg"><b>Praiano</b> Copão de red com gelo de coco é outro nível 🔥</div>
+          <div class="cp-msg"><b class="r-mod">🛡️ Jet</b> Hoje tem promoção, fiquem ligados!</div>
+          <div class="cp-online"><span class="dot-live"></span> <span id="previewOnline">Galera online</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====== CARDÁPIO ====== -->
+    <section class="view" id="view-cardapio">
+      <div class="page-hero small">
+        <div class="page-hero-inner">
+          <span class="kicker">Cardápio</span>
+          <h1>Bebidas <em>Smoke Beach</em></h1>
+          <p>Escolha seu copão, monte com gelo de sabor e envie o pedido direto pro WhatsApp.</p>
+        </div>
+      </div>
+      <div class="container">
+        <div class="admin-bar hidden" id="menuAdminBar">
+          <span>👑 Modo admin: clique em ✏️ para editar, use − / + para o estoque.</span>
+          <div>
+            <button class="btn btn-sm btn-yellow" id="quickAddProduct">+ Novo produto</button>
+            <a href="#admin" data-link class="btn btn-sm btn-outline">Painel completo</a>
+          </div>
+        </div>
+        <div class="menu-tools">
+          <div class="search">
+            <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M10 2a8 8 0 0 1 6.3 12.9l5.4 5.4-1.4 1.4-5.4-5.4A8 8 0 1 1 10 2Zm0 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12Z"/></svg>
+            <input id="search" type="search" placeholder="Buscar bebida..." autocomplete="off" />
+          </div>
+          <div class="cats" id="cats"></div>
+        </div>
+        <div id="menuList"></div>
+        <div class="flavors-box">
+          <h3>🧊 Sabores de gelo disponíveis</h3>
+          <div class="flavor-chips" id="flavorChips"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====== SOBRE ====== -->
+    <section class="view" id="view-sobre">
+      <div class="page-hero">
+        <div class="page-hero-inner">
+          <span class="kicker">Sobre nós</span>
+          <h1>Muito prazer, <em>Smoke Beach</em></h1>
+        </div>
+      </div>
+      <div class="container about">
+        <div class="about-logo"><img src="/img/logo.png" alt="Smoke Beach" /></div>
+        <div class="about-text">
+          <div id="aboutText"></div>
+          <div class="about-feats">
+            <div><b>🧊</b><span>Gelo de sabor feito pra gelar até a última gota</span></div>
+            <div><b>🥃</b><span>Destilados originais, nada de “paraguaio”</span></div>
+            <div><b>🛵</b><span>Entrega rápida ou retirada no balcão</span></div>
+            <div><b>🎶</b><span>Clima de praia: som, sol e resenha</span></div>
+          </div>
+          <a href="#cardapio" data-link class="btn btn-yellow">Conhecer as bebidas</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====== CONTATO ====== -->
+    <section class="view" id="view-contato">
+      <div class="page-hero">
+        <div class="page-hero-inner">
+          <span class="kicker">Contato & Endereço</span>
+          <h1>Bora pra <em>orla</em>?</h1>
+        </div>
+      </div>
+      <div class="container contact">
+        <div class="contact-cards">
+          <a class="c-card wpp" id="cWpp" target="_blank" rel="noopener">
+            <div class="c-ic">📲</div><div><small>WhatsApp</small><b id="cPhone">—</b><span>Toque para chamar</span></div>
+          </a>
+          <a class="c-card" id="cMapLink" target="_blank" rel="noopener">
+            <div class="c-ic">📍</div><div><small>Endereço</small><b id="cAddress">—</b><span id="cCity"></span></div>
+          </a>
+          <div class="c-card">
+            <div class="c-ic">🕒</div><div><small>Horário</small><b class="pre" id="cHours">—</b></div>
+          </div>
+          <a class="c-card" id="cInsta" target="_blank" rel="noopener">
+            <div class="c-ic">📸</div><div><small>Instagram</small><b id="cInstaTxt">—</b><span>Siga a gente</span></div>
+          </a>
+        </div>
+        <div class="map-wrap"><iframe id="mapFrame" title="Mapa" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
+      </div>
+    </section>
+
+    <!-- ====== BATE-PAPO ====== -->
+    <section class="view" id="view-chat">
+      <div class="container chat-page">
+        <div class="chat-join" id="chatJoin">
+          <img src="/img/logo.png" alt="" class="chat-join-logo" />
+          <h1>Bate-papo <em>global</em></h1>
+          <p>Escolha um nickname para entrar. Respeite a galera — o chat é moderado. 🌴</p>
+          <form id="joinForm" autocomplete="off">
+            <input id="nickInput" maxlength="20" placeholder="Seu nickname (obrigatório)" required />
+            <button class="btn btn-yellow" type="submit">Entrar no chat</button>
+          </form>
+          <p class="err" id="joinErr"></p>
+          <p class="muted small" id="joinAdminHint"></p>
+        </div>
+
+        <div class="chat-room hidden" id="chatRoom">
+          <div class="chat-main">
+            <div class="chat-head">
+              <div>
+                <b>🌴 Smoke Beach • Global</b>
+                <span class="muted small" id="chatStatus">conectando…</span>
+              </div>
+              <div class="chat-head-actions">
+                <button class="btn btn-sm btn-ghost only-mobile" id="toggleUsers">👥 <span id="onlineCount2">0</span></button>
+                <button class="btn btn-sm btn-ghost hidden" id="clearChat" title="Limpar chat">🧹</button>
+                <button class="btn btn-sm btn-ghost" id="leaveChat">Sair</button>
+              </div>
+            </div>
+            <div class="chat-msgs" id="chatMsgs"></div>
+            <div class="mute-banner hidden" id="muteBanner">🔇 Você está silenciado.</div>
+            <form class="chat-input" id="chatForm" autocomplete="off">
+              <button type="button" class="emoji-btn" id="emojiBtn" aria-label="Emojis">😎</button>
+              <input id="chatText" maxlength="400" placeholder="Digite sua mensagem…" />
+              <label class="announce-toggle hidden" id="announceWrap" title="Enviar como aviso em destaque"><input type="checkbox" id="announceChk" /> 📢</label>
+              <button class="btn btn-yellow" type="submit">Enviar</button>
+              <div class="emoji-pop hidden" id="emojiPop"></div>
+            </form>
+          </div>
+          <aside class="chat-users" id="chatUsers">
+            <div class="cu-head">Online <span class="badge" id="onlineCount">0</span></div>
+            <ul id="userList"></ul>
+            <div class="cu-legend"><span>👑 Admin</span><span>🛡️ Moderador</span></div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====== ADMIN ====== -->
+    <section class="view" id="view-admin">
+      <div class="container admin">
+        <div class="admin-login" id="adminLogin">
+          <div class="crown-big">👑</div>
+          <h1>Acesso <em>Admin</em></h1>
+          <form id="loginForm">
+            <input type="password" id="adminPass" placeholder="Senha do admin" required autocomplete="current-password" />
+            <button class="btn btn-yellow" type="submit">Entrar</button>
+          </form>
+          <p class="err" id="loginErr"></p>
+        </div>
+
+        <div class="admin-panel hidden" id="adminPanel">
+          <div class="admin-top">
+            <h1>👑 Painel <em>Admin</em></h1>
+            <div class="admin-top-actions">
+              <label class="switch-row"><input type="checkbox" id="openToggle" /> <span>Loja aberta</span></label>
+              <button class="btn btn-sm btn-ghost" id="logoutBtn">Sair do admin</button>
+            </div>
+          </div>
+          <div class="tabs" id="adminTabs">
+            <button data-tab="produtos" class="active">🥤 Bebidas</button>
+            <button data-tab="gelos">🧊 Gelos</button>
+            <button data-tab="loja">🏝️ Loja</button>
+            <button data-tab="pedidos">🧾 Pedidos</button>
+            <button data-tab="chatadm">💬 Bate-papo</button>
+          </div>
+
+          <div class="tab-pane" id="tab-produtos">
+            <div class="pane-tools">
+              <input id="admSearch" type="search" placeholder="Filtrar produtos..." />
+              <button class="btn btn-yellow btn-sm" id="addProduct">+ Adicionar produto</button>
+              <button class="btn btn-outline btn-sm" id="editCats">Categorias</button>
+            </div>
+            <div class="table-wrap"><table class="adm-table" id="prodTable"></table></div>
+          </div>
+
+          <div class="tab-pane hidden" id="tab-gelos">
+            <div class="pane-tools">
+              <p class="muted">Sabores de gelo que o cliente pode escolher nos produtos com “escolhe gelo”.</p>
+              <button class="btn btn-yellow btn-sm" id="addFlavor">+ Adicionar sabor</button>
+            </div>
+            <div class="table-wrap"><table class="adm-table" id="flavorTable"></table></div>
+          </div>
+
+          <div class="tab-pane hidden" id="tab-loja">
+            <form class="settings-form" id="settingsForm"></form>
+          </div>
+
+          <div class="tab-pane hidden" id="tab-pedidos">
+            <div class="pane-tools">
+              <p class="muted">Pedidos enviados pelo site (o cliente confirma pelo WhatsApp).</p>
+              <button class="btn btn-ghost btn-sm" id="reloadOrders">↻ Atualizar</button>
+              <button class="btn btn-ghost btn-sm" id="clearOrders">Limpar histórico</button>
+            </div>
+            <div id="ordersList"></div>
+          </div>
+
+          <div class="tab-pane hidden" id="tab-chatadm">
+            <div class="pane-tools">
+              <p class="muted">No próprio bate-papo, clique no nome de alguém para silenciar, expulsar, banir ou dar poder.</p>
+              <a href="#chat" data-link class="btn btn-yellow btn-sm">Abrir bate-papo</a>
+              <button class="btn btn-ghost btn-sm" id="reloadChatAdm">↻ Atualizar</button>
+            </div>
+            <div class="chatadm-grid">
+              <div class="adm-card"><h3>🛡️ Moderadores</h3><ul id="modList" class="adm-list"></ul></div>
+              <div class="adm-card"><h3>🔇 Silenciados</h3><ul id="muteList" class="adm-list"></ul></div>
+              <div class="adm-card"><h3>⛔ Banidos</h3><ul id="banList" class="adm-list"></ul></div>
+            </div>
+            <div class="adm-card">
+              <h3>💾 Backup</h3>
+              <p class="muted small">Baixe uma cópia de tudo (produtos, gelos, loja, chat) ou restaure de um arquivo.</p>
+              <div class="row-gap">
+                <button class="btn btn-outline btn-sm" id="backupBtn">Baixar backup</button>
+                <label class="btn btn-ghost btn-sm">Restaurar backup<input type="file" id="restoreInput" accept="application/json" hidden /></label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ====== RODAPÉ ====== -->
+  <footer class="footer">
+    <div class="footer-waves" aria-hidden="true"></div>
+    <div class="container footer-grid">
+      <div>
+        <img src="/img/logo.png" alt="Smoke Beach" class="footer-logo" />
+        <p class="muted" id="footerSlogan"></p>
+      </div>
+      <div>
+        <h4>Navegue</h4>
+        <a href="#cardapio" data-link>Bebidas</a><a href="#sobre" data-link>Sobre nós</a><a href="#contato" data-link>Contato</a><a href="#chat" data-link>Bate-papo</a>
+      </div>
+      <div>
+        <h4>Fale com a gente</h4>
+        <a id="fWpp" target="_blank" rel="noopener">📲 <span id="fPhone"></span></a>
+        <span id="fAddress" class="muted"></span>
+        <a id="fInsta" target="_blank" rel="noopener"></a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© <span id="year"></span> Smoke Beach • Beba com moderação. Venda proibida para menores de 18 anos.</span>
+      <a href="#admin" data-link class="admin-link" title="Acesso admin">👑</a>
+    </div>
+  </footer>
+
+  <!-- ====== PLAYER DE MÚSICA ====== -->
+  <div class="player" id="player">
+    <button class="pl-btn" id="plPlay" aria-label="Tocar música">▶</button>
+    <div class="pl-info">
+      <div class="pl-eq" id="plEq"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="pl-text"><small>Smoke Beach Radio</small><b id="plTrack">Toque o play 🎧</b></div>
+    </div>
+    <button class="pl-btn small" id="plNext" aria-label="Próxima">⏭</button>
+    <input type="range" id="plVol" min="0" max="100" value="55" aria-label="Volume" />
+    <button class="pl-btn small pl-min" id="plMin" aria-label="Minimizar">–</button>
+  </div>
+
+  <!-- WhatsApp flutuante -->
+  <a class="wpp-float" id="wppFloat" target="_blank" rel="noopener" aria-label="WhatsApp">
+    <svg viewBox="0 0 32 32" width="30" height="30"><path fill="currentColor" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3Zm0 23.7a10.7 10.7 0 0 1-5.5-1.5l-.4-.2-3.9 1 1-3.8-.3-.4A10.7 10.7 0 1 1 16 26.7Zm5.9-8c-.3-.2-1.9-1-2.2-1-.3-.1-.5-.2-.7.1l-1 1.3c-.2.2-.4.2-.7.1a8.8 8.8 0 0 1-4.4-3.8c-.3-.6.3-.5.9-1.7.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.7 3.7 0 0 0-1.1 2.7 6.4 6.4 0 0 0 1.3 3.4 14.6 14.6 0 0 0 5.6 5c2.1.9 2.9 1 4 .8a3.4 3.4 0 0 0 2.2-1.6 2.8 2.8 0 0 0 .2-1.6c-.1-.1-.3-.2-.6-.3Z"/></svg>
+  </a>
+
+  <!-- ====== CARRINHO ====== -->
+  <div class="drawer-bg hidden" id="drawerBg"></div>
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <h3>🛒 Seu pedido</h3>
+      <button class="x" id="closeDrawer" aria-label="Fechar">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div id="cartItems"></div>
+      <form id="checkoutForm" class="checkout hidden">
+        <h4>Seus dados</h4>
+        <input id="coName" placeholder="Seu nome *" required maxlength="60" />
+        <div class="seg" id="modeSeg">
+          <button type="button" data-mode="entrega" class="active">🛵 Entrega</button>
+          <button type="button" data-mode="retirada">🏝️ Retirar</button>
+        </div>
+        <textarea id="coAddress" rows="2" placeholder="Endereço completo, bairro e ponto de referência *" maxlength="200"></textarea>
+        <select id="coPay">
+          <option value="PIX">💠 PIX</option>
+          <option value="Cartão (maquininha)">💳 Cartão (maquininha)</option>
+          <option value="Dinheiro">💵 Dinheiro</option>
+        </select>
+        <input id="coChange" class="hidden" placeholder="Troco para quanto?" maxlength="30" />
+        <textarea id="coNote" rows="2" placeholder="Observações (opcional)" maxlength="200"></textarea>
+        <p class="age"><label><input type="checkbox" id="coAge" required /> Confirmo que tenho 18 anos ou mais.</label></p>
+      </form>
+    </div>
+    <div class="drawer-foot" id="drawerFoot">
+      <div class="totals" id="totals"></div>
+      <p class="err" id="coErr"></p>
+      <button class="btn btn-wpp btn-block btn-lg" id="sendOrder" disabled>Enviar pedido no WhatsApp</button>
+    </div>
+  </aside>
+
+  <!-- ====== MODAIS ====== -->
+  <div class="modal-bg hidden" id="modalBg">
+    <div class="modal" id="modal" role="dialog" aria-modal="true"></div>
+  </div>
+
+  <div class="toast-wrap" id="toasts"></div>
+
+  <script src="/js/music.js"></script>
+  <script src="/js/app.js"></script>
+  <script src="/js/chat.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>

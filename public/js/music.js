@@ -1,0 +1,285 @@
+/* =========================================================
+   SMOKE BEACH RADIO — música eletrônica gerada ao vivo
+   (Web Audio API: bateria, baixo, pads e lead sintetizados;
+    nada de arquivo de áudio, nada de direito autoral)
+   ========================================================= */
+(function () {
+  'use strict';
+
+  const STATIONS = [
+    { name: '🌅 Sunset House', bpm: 120, wave: 'triangle', lead: 'marimba', seed: 7,
+      chords: [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], rhythm: '1.1..1.1.1..1.1.' },
+    { name: '🚤 Jetski Drive', bpm: 126, wave: 'sawtooth', lead: 'saw', seed: 21,
+      chords: [[53, 56, 60], [49, 53, 56], [56, 60, 63], [51, 55, 58]], rhythm: '1..1..1.1..1..1.' },
+    { name: '🌴 Lancha Night', bpm: 112, wave: 'triangle', lead: 'bell', seed: 3,
+      chords: [[50, 53, 57], [46, 50, 53], [53, 57, 60], [48, 52, 55]], rhythm: '1...1.1...1.1.1.' },
+    { name: '💨 Smoke Rave', bpm: 128, wave: 'sawtooth', lead: 'square', seed: 42,
+      chords: [[52, 55, 59], [48, 52, 55], [55, 59, 62], [50, 54, 57]], rhythm: '1.11.1.1.11.1.1.' }
+  ];
+
+  const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+
+  let ctx, master, comp, analyser, sideBus, dryBus, reverb, revSend, delay, delaySend, noiseBuf;
+  let playing = false, stationIdx = 0, timer = null, nextTime = 0, step = 0, melody = [], vol = 0.55;
+
+  function initAudio() {
+    if (ctx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    ctx = new AC();
+    master = ctx.createGain(); master.gain.value = 0;
+    comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = 0.005; comp.release.value = 0.2;
+    analyser = ctx.createAnalyser(); analyser.fftSize = 64;
+    master.connect(comp); comp.connect(analyser); analyser.connect(ctx.destination);
+
+    dryBus = ctx.createGain(); dryBus.connect(master);               // bateria
+    sideBus = ctx.createGain(); sideBus.connect(master);             // baixo + pads (com "sidechain")
+
+    // reverb com impulso gerado
+    reverb = ctx.createConvolver();
+    const len = ctx.sampleRate * 2.4, ir = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+    reverb.buffer = ir;
+    revSend = ctx.createGain(); revSend.gain.value = 0.35; revSend.connect(reverb); reverb.connect(master);
+
+    delay = ctx.createDelay(1); const fb = ctx.createGain(); fb.gain.value = 0.32;
+    const dlp = ctx.createBiquadFilter(); dlp.type = 'lowpass'; dlp.frequency.value = 3000;
+    delay.connect(dlp); dlp.connect(fb); fb.connect(delay); dlp.connect(master);
+    delaySend = ctx.createGain(); delaySend.gain.value = 0.22; delaySend.connect(delay);
+
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const nd = noiseBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  }
+
+  /* ---------------- Instrumentos ---------------- */
+  function kick(t) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12);
+    g.gain.setValueAtTime(1.1, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+    o.connect(g); g.connect(dryBus); o.start(t); o.stop(t + 0.45);
+    // sidechain: abaixa baixo/pad no kick
+    sideBus.gain.cancelScheduledValues(t);
+    sideBus.gain.setValueAtTime(0.25, t);
+    sideBus.gain.setTargetAtTime(1, t + 0.02, 0.09);
+  }
+  function noise(t, dur, type, freq, gain, q = 1, dest = dryBus) {
+    const s = ctx.createBufferSource(); s.buffer = noiseBuf;
+    const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = ctx.createGain(); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    s.connect(f); f.connect(g); g.connect(dest); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
+    return g;
+  }
+  const hat = (t, open) => noise(t, open ? 0.22 : 0.05, 'highpass', 7500, open ? 0.22 : 0.16);
+  function clap(t) {
+    for (let i = 0; i < 3; i++) noise(t + i * 0.011, 0.14, 'bandpass', 1400, 0.5, 0.9);
+    const g = noise(t, 0.3, 'bandpass', 1200, 0.18, 0.7, revSend); return g;
+  }
+  function bass(t, midi, dur, st) {
+    const o = ctx.createOscillator(), o2 = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    o.type = 'sawtooth'; o2.type = 'sine';
+    o.frequency.value = mtof(midi); o2.frequency.value = mtof(midi - 12);
+    f.type = 'lowpass'; f.Q.value = 6;
+    f.frequency.setValueAtTime(st.bpm > 124 ? 900 : 600, t); f.frequency.exponentialRampToValueAtTime(180, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.32, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(f); o2.connect(g); f.connect(g); g.connect(sideBus);
+    o.start(t); o2.start(t); o.stop(t + dur + 0.05); o2.stop(t + dur + 0.05);
+  }
+  function pad(t, chord, dur, st) {
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(700, t); f.frequency.linearRampToValueAtTime(1600, t + dur * 0.5); f.frequency.linearRampToValueAtTime(800, t + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.07, t + 0.25); g.gain.setValueAtTime(0.07, t + dur - 0.2); g.gain.linearRampToValueAtTime(0.0001, t + dur);
+    f.connect(g); g.connect(sideBus); g.connect(revSend);
+    chord.forEach((m) => {
+      [-7, 7].forEach((det) => {
+        const o = ctx.createOscillator(); o.type = st.wave; o.frequency.value = mtof(m); o.detune.value = det;
+        o.connect(f); o.start(t); o.stop(t + dur + 0.05);
+      });
+    });
+  }
+  function lead(t, midi, st, len) {
+    const g = ctx.createGain(), f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    const o = ctx.createOscillator();
+    let dur = 0.25, peak = 0.13;
+    if (st.lead === 'marimba') { o.type = 'sine'; dur = 0.35; peak = 0.22; f.frequency.value = 4000;
+      const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = mtof(midi) * 4; const g2 = ctx.createGain();
+      g2.gain.setValueAtTime(0.06, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.05); o2.connect(g2); g2.connect(g); o2.start(t); o2.stop(t + 0.06); }
+    else if (st.lead === 'bell') { o.type = 'triangle'; dur = 0.6; peak = 0.16; f.frequency.value = 5000; }
+    else if (st.lead === 'square') { o.type = 'square'; dur = len; peak = 0.07; f.frequency.setValueAtTime(3200, t); f.frequency.exponentialRampToValueAtTime(600, t + dur); }
+    else { o.type = 'sawtooth'; dur = len * 1.4; peak = 0.075; f.frequency.setValueAtTime(4200, t); f.frequency.exponentialRampToValueAtTime(900, t + dur); f.Q.value = 4; }
+    o.frequency.value = mtof(midi);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.008); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(f); f.connect(g); g.connect(master); g.connect(revSend); g.connect(delaySend);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  function riser(t, dur) {
+    const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 2;
+    f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(8000, t + dur);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + dur);
+    g.gain.setValueAtTime(0.0001, t + dur + 0.01);
+    s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur + 0.05);
+  }
+
+  /* ---------------- Composição ---------------- */
+  function buildMelody(st) {
+    const r = rng(st.seed);
+    melody = [];
+    for (let bar = 0; bar < 4; bar++) {
+      const chord = st.chords[bar];
+      const notes = [];
+      for (let s = 0; s < 16; s++) {
+        if (st.rhythm[s] !== '1') { notes.push(null); continue; }
+        const tone = chord[Math.floor(r() * 3)] + 12;
+        notes.push(r() < 0.15 ? tone + 12 : tone);
+      }
+      melody.push(notes);
+    }
+  }
+
+  // loop de 16 compassos: intro(4) • drop(8) • break(2) • build(2)
+  function scheduleStep(st, t) {
+    const sixteenth = 60 / st.bpm / 4;
+    const bar = Math.floor(step / 16) % 16;
+    const s = step % 16;
+    const chord = st.chords[bar % 4];
+    const intro = bar < 4, drop = bar >= 4 && bar < 12, brk = bar === 12 || bar === 13, build = bar >= 14;
+
+    if (!brk && !build && s % 4 === 0) kick(t);
+    if (build && s % 4 === 0 && bar === 14) kick(t);
+    if (!brk && s % 4 === 2) hat(t, drop);
+    if (drop && s % 2 === 1) hat(t, false);
+    if ((drop || bar === 3) && (s === 4 || s === 12)) clap(t);
+    if (build) {
+      const roll = bar === 14 ? (s % 4 === 0) : (bar === 15 && s < 8 ? s % 2 === 0 : true);
+      if (roll) noise(t, 0.08, 'bandpass', 1800, 0.15 + (s / 16) * 0.25, 0.8);
+      if (bar === 14 && s === 0) riser(t, sixteenth * 32);
+    }
+    if (!brk && !build && !intro && s % 4 === 2) bass(t, chord[0] - 12, sixteenth * 2, st);
+    if (st.bpm >= 124 && drop && s % 4 === 3) bass(t, chord[0] - 12, sixteenth, st);
+    if (s === 0 && !build) pad(t, chord, sixteenth * 16, st);
+    if ((drop || brk) && melody[bar % 4][s] != null) {
+      const up = bar >= 8 && bar < 12 && st.lead === 'marimba' ? 12 : 0;
+      lead(t, melody[bar % 4][s] + (st.lead === 'bell' ? 12 : 0) + up, st, sixteenth * 1.8);
+    }
+  }
+
+  function scheduler() {
+    const st = STATIONS[stationIdx];
+    const sixteenth = 60 / st.bpm / 4;
+    while (nextTime < ctx.currentTime + 0.15) {
+      scheduleStep(st, nextTime);
+      nextTime += sixteenth;
+      step++;
+      // troca de estação automática a cada 3 ciclos completos
+      if (step >= 16 * 16 * 3) { nextStation(true); return; }
+    }
+  }
+
+  function startLoop() {
+    step = 0;
+    nextTime = ctx.currentTime + 0.08;
+    buildMelody(STATIONS[stationIdx]);
+    clearInterval(timer);
+    timer = setInterval(scheduler, 25);
+    ui.track.textContent = STATIONS[stationIdx].name;
+  }
+
+  /* ---------------- Controles ---------------- */
+  function play() {
+    initAudio();
+    if (ctx.state === 'suspended') ctx.resume();
+    playing = true;
+    master.gain.cancelScheduledValues(ctx.currentTime);
+    master.gain.setTargetAtTime(vol * 0.8, ctx.currentTime, 0.4);
+    startLoop();
+    ui.play.textContent = '❚❚';
+    ui.play.setAttribute('aria-label', 'Pausar música');
+    ui.player.classList.remove('attn');
+    localStorage.setItem('sb_music', 'on');
+    viz();
+  }
+  function pause() {
+    playing = false;
+    if (ctx) master.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
+    setTimeout(() => { if (!playing) { clearInterval(timer); if (ctx) ctx.suspend(); } }, 400);
+    ui.play.textContent = '▶';
+    ui.play.setAttribute('aria-label', 'Tocar música');
+    localStorage.setItem('sb_music', 'off');
+  }
+  function nextStation(auto) {
+    stationIdx = (stationIdx + 1) % STATIONS.length;
+    if (playing) startLoop(); else ui.track.textContent = STATIONS[stationIdx].name;
+    if (!auto) localStorage.setItem('sb_station', stationIdx);
+  }
+
+  let rafId;
+  function viz() {
+    cancelAnimationFrame(rafId);
+    const bars = ui.eq.children;
+    const data = new Uint8Array(analyser.frequencyBinCount);
+    const loop = () => {
+      if (!playing) { for (const b of bars) b.style.height = '20%'; return; }
+      analyser.getByteFrequencyData(data);
+      for (let i = 0; i < bars.length; i++) {
+        const v = data[1 + i * 3] / 255;
+        bars[i].style.height = Math.max(12, v * 100) + '%';
+      }
+      rafId = requestAnimationFrame(loop);
+    };
+    loop();
+  }
+
+  const ui = {
+    player: document.getElementById('player'),
+    play: document.getElementById('plPlay'),
+    next: document.getElementById('plNext'),
+    vol: document.getElementById('plVol'),
+    track: document.getElementById('plTrack'),
+    eq: document.getElementById('plEq'),
+    min: document.getElementById('plMin')
+  };
+  stationIdx = Math.min(STATIONS.length - 1, Number(localStorage.getItem('sb_station')) || 0);
+  vol = Number(localStorage.getItem('sb_vol') || 55) / 100;
+  ui.vol.value = Math.round(vol * 100);
+  if (localStorage.getItem('sb_player_min') === '1') ui.player.classList.add('min');
+
+  ui.play.addEventListener('click', (e) => { e.stopPropagation(); playing ? pause() : play(); });
+  ui.next.addEventListener('click', (e) => { e.stopPropagation(); nextStation(false); });
+  ui.vol.addEventListener('input', () => {
+    vol = ui.vol.value / 100;
+    localStorage.setItem('sb_vol', ui.vol.value);
+    if (ctx && playing) master.gain.setTargetAtTime(vol * 0.8, ctx.currentTime, 0.05);
+  });
+  ui.min.addEventListener('click', (e) => {
+    e.stopPropagation();
+    ui.player.classList.toggle('min');
+    localStorage.setItem('sb_player_min', ui.player.classList.contains('min') ? '1' : '0');
+  });
+
+  // Navegadores só deixam tocar som após um toque/clique do visitante:
+  // a música começa na primeira interação (a não ser que a pessoa tenha pausado antes).
+  if (localStorage.getItem('sb_music') !== 'off') ui.player.classList.add('attn');
+  const firstGesture = (e) => {
+    if (ui.player.contains(e.target)) return;
+    window.removeEventListener('pointerdown', firstGesture, true);
+    window.removeEventListener('keydown', firstGesture, true);
+    const enabled = !window.SB || !window.SB.store || !window.SB.store.settings || window.SB.store.settings.musicOn !== false;
+    if (enabled && !playing && localStorage.getItem('sb_music') !== 'off') play();
+  };
+  window.addEventListener('pointerdown', firstGesture, true);
+  window.addEventListener('keydown', firstGesture, true);
+
+  // o admin pode esconder o player nas configurações
+  window.SBMusic = {
+    setEnabled(on) {
+      ui.player.classList.toggle('hidden', !on);
+      if (!on && playing) { pause(); localStorage.removeItem('sb_music'); }
+    }
+  };
+  document.addEventListener('visibilitychange', () => {
+    // mantém tocando em segundo plano; só reajusta o relógio se o navegador congelou
+    if (!document.hidden && playing && ctx && nextTime < ctx.currentTime) nextTime = ctx.currentTime + 0.05;
+  });
+})();

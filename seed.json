@@ -1,0 +1,50 @@
+{
+  "settings": {
+    "storeName": "Smoke Beach",
+    "slogan": "Adega & Copão • o drink mais gelado da orla",
+    "whatsapp": "5582999999999",
+    "phoneDisplay": "(82) 99999-9999",
+    "address": "Rua Exemplo, 123",
+    "neighborhood": "Centro",
+    "city": "Maceió - AL",
+    "mapsQuery": "Maceió - AL",
+    "hours": "Seg a Qui: 17h às 00h\nSex e Sáb: 17h às 03h\nDomingo: 14h às 00h",
+    "instagram": "smokebeach",
+    "about": "A Smoke Beach nasceu da vontade de levar o clima de praia pra qualquer lugar: som alto, gelo de sabor e o copão bem servido.\n\nAqui o drink é montado na hora, com gelo saborizado que você escolhe, energético trincando e destilado de verdade. Seja pra esquentar o rolê, pro luau com a galera ou pra curtir o pôr do sol, a gente entrega o copão do jeito que você gosta.",
+    "deliveryFee": 5,
+    "deliveryNote": "Taxa de entrega pode variar conforme o bairro — confirmamos no WhatsApp.",
+    "minOrder": 0,
+    "isOpen": true,
+    "autoStock": false,
+    "musicOn": true,
+    "announcement": "🔥 Copão no capricho, gelo de sabor e entrega rápida!"
+  },
+  "categories": ["Copões", "Combos", "Garrafas", "Cervejas", "Energéticos & Outros"],
+  "products": [
+    { "id": "p_redlabel", "name": "Copão Red Label + Energético", "category": "Copões", "description": "Whisky Red Label com energético de 2L, copo de 770ml cheio de gelo de sabor.", "price": 25, "promoPrice": null, "stock": 50, "active": true, "featured": true, "needsIce": true, "color": "#c8102e", "emoji": "🥃", "image": "" },
+    { "id": "p_jack", "name": "Copão Jack Daniel's Honey", "category": "Copões", "description": "Jack Honey com energético ou refrigerante, adocicado e trincando de gelado.", "price": 35, "promoPrice": null, "stock": 30, "active": true, "featured": true, "needsIce": true, "color": "#e8a317", "emoji": "🍯", "image": "" },
+    { "id": "p_gin", "name": "Copão Gin Tônica Tropical", "category": "Copões", "description": "Gin, água tônica, especiarias e frutas — perfeito pra fim de tarde na praia.", "price": 22, "promoPrice": null, "stock": 40, "active": true, "featured": true, "needsIce": true, "color": "#36c9b4", "emoji": "🍸", "image": "" },
+    { "id": "p_vodka", "name": "Copão Vodka + Energético", "category": "Copões", "description": "Vodka com energético, o clássico do rolê. Escolha seu gelo de sabor.", "price": 18, "promoPrice": null, "stock": 60, "active": true, "featured": false, "needsIce": true, "color": "#3a7bff", "emoji": "⚡", "image": "" },
+    { "id": "p_whitehorse", "name": "Copão White Horse + Energético", "category": "Copões", "description": "Whisky White Horse com energético e gelo de sabor.", "price": 20, "promoPrice": null, "stock": 40, "active": true, "featured": false, "needsIce": true, "color": "#d97a2b", "emoji": "🐎", "image": "" },
+    { "id": "p_caipi", "name": "Copão Caipirinha de Praia", "category": "Copões", "description": "Cachaça ou vodka com limão, maracujá ou morango amassados na hora.", "price": 16, "promoPrice": null, "stock": 40, "active": true, "featured": false, "needsIce": true, "color": "#8bd450", "emoji": "🍋", "image": "" },
+    { "id": "p_combo_red", "name": "Combo Red Label + 4 Energéticos", "category": "Combos", "description": "Garrafa de Red Label 1L + 4 energéticos 2L + saco de gelo de sabor.", "price": 189.9, "promoPrice": null, "stock": 10, "active": true, "featured": true, "needsIce": true, "color": "#c8102e", "emoji": "🎁", "image": "" },
+    { "id": "p_combo_vodka", "name": "Combo Vodka + 4 Energéticos", "category": "Combos", "description": "Vodka 1L + 4 energéticos 2L + saco de gelo de sabor.", "price": 99.9, "promoPrice": null, "stock": 10, "active": true, "featured": false, "needsIce": true, "color": "#3a7bff", "emoji": "🎁", "image": "" },
+    { "id": "p_garrafa_red", "name": "Red Label 1L", "category": "Garrafas", "description": "Garrafa fechada.", "price": 129.9, "promoPrice": null, "stock": 8, "active": true, "featured": false, "needsIce": false, "color": "#c8102e", "emoji": "🍾", "image": "" },
+    { "id": "p_cerveja", "name": "Cerveja Lata 350ml", "category": "Cervejas", "description": "Estalando de gelada.", "price": 6, "promoPrice": null, "stock": 120, "active": true, "featured": false, "needsIce": false, "color": "#f5c400", "emoji": "🍺", "image": "" },
+    { "id": "p_energetico", "name": "Energético 2L", "category": "Energéticos & Outros", "description": "Energético 2 litros.", "price": 14, "promoPrice": null, "stock": 40, "active": true, "featured": false, "needsIce": false, "color": "#2bd1ff", "emoji": "⚡", "image": "" },
+    { "id": "p_gelo", "name": "Saco de Gelo de Sabor", "category": "Energéticos & Outros", "description": "Pacote de gelo saborizado — escolha o sabor.", "price": 8, "promoPrice": null, "stock": 50, "active": true, "featured": false, "needsIce": true, "color": "#7fd6ff", "emoji": "🧊", "image": "" }
+  ],
+  "flavors": [
+    { "id": "f_coco", "name": "Coco", "color": "#f4efe6", "price": 0, "stock": 100, "active": true },
+    { "id": "f_maracuja", "name": "Maracujá", "color": "#f5c400", "price": 0, "stock": 100, "active": true },
+    { "id": "f_melancia", "name": "Melancia", "color": "#ff4d6d", "price": 0, "stock": 100, "active": true },
+    { "id": "f_morango", "name": "Morango", "color": "#e3123f", "price": 0, "stock": 100, "active": true },
+    { "id": "f_macaverde", "name": "Maçã Verde", "color": "#7ed957", "price": 0, "stock": 100, "active": true },
+    { "id": "f_limao", "name": "Limão", "color": "#b6e33b", "price": 0, "stock": 100, "active": true },
+    { "id": "f_menta", "name": "Menta", "color": "#3ddbb0", "price": 0, "stock": 100, "active": true },
+    { "id": "f_abacaxi", "name": "Abacaxi", "color": "#ffd23f", "price": 0, "stock": 100, "active": true },
+    { "id": "f_uva", "name": "Uva", "color": "#8e44ad", "price": 0, "stock": 100, "active": true },
+    { "id": "f_tutti", "name": "Tutti-Frutti", "color": "#ff7eb6", "price": 0, "stock": 100, "active": true },
+    { "id": "f_blue", "name": "Blue Ice (Hortelã Azul)", "color": "#2f8cff", "price": 1, "stock": 100, "active": true }
+  ]
+}

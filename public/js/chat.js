@@ -1,0 +1,307 @@
+/* =========================================================
+   SMOKE BEACH — Bate-papo global (SSE)
+   ========================================================= */
+(function () {
+  'use strict';
+  const { $, $$, esc } = window.SB;
+  const SB = window.SB;
+
+  // identificador fixo do navegador (usado para ban/silenciar/poder)
+  let myUid = localStorage.getItem('sb_uid');
+  if (!myUid || !/^[a-z0-9]{8,40}$/i.test(myUid)) {
+    myUid = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
+    localStorage.setItem('sb_uid', myUid);
+  }
+
+  const state = { sid: sessionStorage.getItem('sb_sid') || '', me: null, es: null, online: [], retry: 0, muted: null };
+  const COLORS = ['#ffd23f', '#19d3c5', '#ff7eb6', '#7fb7ff', '#ff9a3c', '#8bd450', '#c79bff', '#ff6b6b'];
+  const colorOf = (n) => { let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
+  const fmtTime = (t) => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const roleIcon = (r) => (r === 'admin' ? '<span class="crown" title="Admin">👑</span>' : r === 'mod' ? '<span title="Moderador">🛡️</span>' : '');
+
+  $('#nickInput').value = localStorage.getItem('sb_nick') || '';
+
+  function updateAdminHint() {
+    $('#joinAdminHint').innerHTML = SB.isAdmin
+      ? '👑 Você está logado como <b>admin</b> — vai entrar com a coroa.'
+      : 'É o dono? <a href="#admin" style="color:var(--yellow)">Entre como admin 👑</a>';
+  }
+  SB.listeners.admin.push(() => {
+    updateAdminHint();
+    // se logou/deslogou como admin com o chat aberto, reconecta com o novo cargo
+    if (state.me && ((SB.isAdmin && state.me.role !== 'admin') || (!SB.isAdmin && state.me.role === 'admin'))) {
+      rejoin();
+    }
+  });
+  updateAdminHint();
+
+  /* ---------- Entrar ---------- */
+  async function join(nick) {
+    const err = $('#joinErr'); err.textContent = '';
+    try {
+      const r = await SB.api('/api/chat/join', { method: 'POST', body: { nick, uid: myUid, adminToken: SB.adminToken || undefined } });
+      state.sid = r.sid;
+      sessionStorage.setItem('sb_sid', r.sid);
+      localStorage.setItem('sb_nick', r.nick);
+      connect();
+      return true;
+    } catch (e) {
+      err.textContent = e.message;
+      return false;
+    }
+  }
+  async function rejoin() {
+    const nick = (state.me && state.me.nick) || localStorage.getItem('sb_nick');
+    disconnect(true);
+    if (nick) await join(nick);
+  }
+
+  $('#joinForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const nick = $('#nickInput').value.trim();
+    if (nick.length < 3) { $('#joinErr').textContent = 'O nickname precisa ter pelo menos 3 caracteres.'; return; }
+    const btn = e.submitter || $('#joinForm button'); btn.disabled = true;
+    await join(nick);
+    btn.disabled = false;
+  });
+
+  /* ---------- Conexão ---------- */
+  function connect() {
+    if (state.es) state.es.close();
+    $('#chatStatus').textContent = 'conectando…';
+    const es = new EventSource('/api/chat/stream?sid=' + encodeURIComponent(state.sid));
+    state.es = es;
+
+    es.addEventListener('init', (ev) => {
+      const d = JSON.parse(ev.data);
+      state.me = d.me; state.retry = 0;
+      setMuted(d.me.muted);
+      $('#chatJoin').classList.add('hidden');
+      $('#chatRoom').classList.remove('hidden');
+      $('#chatStatus').textContent = d.me.role === 'admin' ? '👑 conectado como admin' : d.me.role === 'mod' ? '🛡️ conectado como moderador' : 'conectado como ' + d.me.nick;
+      $('#clearChat').classList.toggle('hidden', d.me.role !== 'admin');
+      $('#announceWrap').classList.toggle('hidden', d.me.role !== 'admin');
+      $('#chatMsgs').innerHTML = '';
+      d.history.forEach((m) => addMsg(m, false));
+      renderUsers(d.online);
+      scrollBottom(true);
+    });
+    es.addEventListener('message', (ev) => addMsg(JSON.parse(ev.data), true));
+    es.addEventListener('presence', (ev) => renderUsers(JSON.parse(ev.data)));
+    es.addEventListener('deleted', (ev) => { const { id } = JSON.parse(ev.data); const el = document.querySelector(`[data-mid="${CSS.escape(id)}"]`); if (el) el.remove(); });
+    es.addEventListener('cleared', () => { $('#chatMsgs').innerHTML = ''; });
+    es.addEventListener('me', (ev) => {
+      const d = JSON.parse(ev.data);
+      if ('muted' in d) setMuted(d.muted);
+      if (d.role) {
+        state.me.role = d.role;
+        $('#chatStatus').textContent = d.role === 'mod' ? '🛡️ conectado como moderador' : 'conectado como ' + state.me.nick;
+        if (d.role === 'mod') SB.toast('🛡️ Você recebeu poder de moderador!', 'ok');
+        if (d.role === 'user') SB.toast('Seu poder de moderador foi removido.');
+      }
+    });
+    es.addEventListener('kicked', (ev) => {
+      const { reason } = JSON.parse(ev.data);
+      disconnect(false);
+      $('#joinErr').textContent = reason;
+      SB.toast(reason, 'bad');
+    });
+    es.onerror = () => {
+      if (!state.sid) return;
+      $('#chatStatus').textContent = 'reconectando…';
+      // se a sessão expirou (servidor reiniciou), entra de novo automaticamente
+      if (es.readyState === EventSource.CLOSED) {
+        state.retry++;
+        if (state.retry > 5) { disconnect(false); $('#joinErr').textContent = 'Conexão perdida. Entre novamente.'; return; }
+        setTimeout(() => { if (state.sid) rejoin(); }, 1500 * state.retry);
+      }
+    };
+  }
+
+  function disconnect(silent) {
+    if (state.es) { state.es.close(); state.es = null; }
+    if (state.sid && !silent) navigator.sendBeacon && navigator.sendBeacon('/api/chat/leave', new Blob([JSON.stringify({ sid: state.sid })], { type: 'application/json' }));
+    state.sid = ''; state.me = null;
+    sessionStorage.removeItem('sb_sid');
+    $('#chatRoom').classList.add('hidden');
+    $('#chatJoin').classList.remove('hidden');
+  }
+
+  $('#leaveChat').addEventListener('click', () => { disconnect(false); });
+  window.addEventListener('pagehide', () => {
+    if (state.sid && navigator.sendBeacon) navigator.sendBeacon('/api/chat/leave', new Blob([JSON.stringify({ sid: state.sid })], { type: 'application/json' }));
+  });
+
+  // reconecta automaticamente se já tinha entrado nesta aba
+  document.addEventListener('sb:route', (e) => {
+    if (e.detail === 'chat' && !state.es) {
+      if (state.sid) connect();
+      else if (localStorage.getItem('sb_nick') && sessionStorage.getItem('sb_auto')) join(localStorage.getItem('sb_nick'));
+    }
+  });
+  window.addEventListener('beforeunload', () => { if (state.me) sessionStorage.setItem('sb_auto', '1'); });
+
+  /* ---------- Mensagens ---------- */
+  function scrollBottom(force) {
+    const box = $('#chatMsgs');
+    const near = box.scrollHeight - box.scrollTop - box.clientHeight < 140;
+    if (force || near) box.scrollTop = box.scrollHeight;
+  }
+
+  function linkify(text) {
+    return esc(text).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener nofollow" style="color:var(--aqua);text-decoration:underline">$1</a>');
+  }
+
+  function addMsg(m, live) {
+    const box = $('#chatMsgs');
+    const el = document.createElement('div');
+    el.dataset.mid = m.id;
+    if (m.type === 'system') {
+      el.className = 'sys';
+      el.textContent = m.text;
+    } else {
+      const mine = state.me && m.sid === state.me.sid;
+      const canDel = state.me && (state.me.role === 'admin' || (state.me.role === 'mod' && m.role !== 'admin'));
+      el.className = m.type === 'announce' ? 'announce' : `msg ${mine ? 'mine' : ''} r-${m.role}-msg`;
+      el.innerHTML = `
+        <span class="who r-${esc(m.role)}" data-sid="${esc(m.sid)}" data-nick="${esc(m.nick)}">${roleIcon(m.role)}${m.type === 'announce' ? '📢 ' : ''}${esc(m.nick)}</span><span class="time">${fmtTime(m.at)}</span>
+        <div class="txt">${linkify(m.text)}</div>
+        ${canDel ? '<button class="del" title="Apagar mensagem">🗑️</button>' : ''}`;
+    }
+    box.appendChild(el);
+    while (box.children.length > 200) box.firstChild.remove();
+    scrollBottom(!live || (state.me && m.sid === state.me.sid));
+  }
+
+  $('#chatMsgs').addEventListener('click', async (e) => {
+    const del = e.target.closest('.del');
+    if (del) {
+      const id = del.closest('[data-mid]').dataset.mid;
+      try { await mod('delete', null, { messageId: id }); } catch (err) { SB.toast(err.message, 'bad'); }
+      return;
+    }
+    const who = e.target.closest('.who');
+    if (who) openUser(who.dataset.sid, who.dataset.nick);
+  });
+
+  $('#chatForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const inp = $('#chatText');
+    const text = inp.value.trim();
+    if (!text || !state.sid) return;
+    inp.value = '';
+    $('#emojiPop').classList.add('hidden');
+    try {
+      await SB.api('/api/chat/send', { method: 'POST', body: { sid: state.sid, text, announce: $('#announceChk').checked } });
+      $('#announceChk').checked = false;
+    } catch (err) {
+      inp.value = text;
+      SB.toast(err.message, 'bad');
+      if (/Sessão expirada/.test(err.message)) rejoin();
+    }
+  });
+
+  /* ---------- Emojis ---------- */
+  const EMOJIS = ['😎', '🔥', '🌴', '🏖️', '🌊', '☀️', '🥤', '🍹', '🥃', '🍺', '🧊', '🍉', '🥥', '🍓', '🍋', '🚤', '🛥️', '🏄', '🎧', '🎶', '💃', '🕺', '😂', '🤣', '😍', '🥰', '😜', '🤙', '👊', '🙌', '👑', '💯'];
+  $('#emojiPop').innerHTML = EMOJIS.map((e) => `<button type="button">${e}</button>`).join('');
+  $('#emojiBtn').addEventListener('click', () => $('#emojiPop').classList.toggle('hidden'));
+  $('#emojiPop').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const inp = $('#chatText'); inp.value += b.textContent; inp.focus();
+  });
+
+  /* ---------- Usuários online ---------- */
+  function renderUsers(list) {
+    state.online = list;
+    $('#onlineCount').textContent = list.length;
+    $('#onlineCount2').textContent = list.length;
+    $('#userList').innerHTML = list.map((u) => `
+      <li data-sid="${esc(u.sid)}" data-nick="${esc(u.nick)}" class="${state.me && u.sid === state.me.sid ? 'me' : ''}">
+        <span class="av" style="background:${colorOf(u.nick)}">${esc(u.nick.slice(0, 2).toUpperCase())}</span>
+        <span class="nm">${roleIcon(u.role)} ${esc(u.nick)}</span>
+        ${u.muted ? '<span title="Silenciado">🔇</span>' : ''}
+      </li>`).join('');
+  }
+  $('#userList').addEventListener('click', (e) => {
+    const li = e.target.closest('li'); if (!li) return;
+    openUser(li.dataset.sid, li.dataset.nick);
+  });
+  $('#toggleUsers').addEventListener('click', () => $('#chatUsers').classList.toggle('open'));
+
+  /* ---------- Silenciado ---------- */
+  let muteTimer;
+  function setMuted(m) {
+    state.muted = m;
+    clearTimeout(muteTimer);
+    const b = $('#muteBanner');
+    if (!m) { b.classList.add('hidden'); $('#chatText').disabled = false; $('#chatText').placeholder = 'Digite sua mensagem…'; return; }
+    b.classList.remove('hidden');
+    b.textContent = m.until === 0 ? '🔇 Você foi silenciado no bate-papo.' : `🔇 Você está silenciado até ${fmtTime(m.until)}.`;
+    $('#chatText').disabled = true;
+    $('#chatText').placeholder = 'Você está silenciado';
+    if (m.until) muteTimer = setTimeout(() => setMuted(null), Math.max(0, m.until - Date.now()) + 500);
+  }
+
+  /* ---------- Moderação ---------- */
+  async function mod(action, target, extra = {}) {
+    return SB.api('/api/chat/mod', { method: 'POST', body: Object.assign({ sid: state.sid, action, target }, extra) });
+  }
+
+  function openUser(sid, nick) {
+    const u = state.online.find((x) => x.sid === sid);
+    const me = state.me;
+    const isMe = me && sid === me.sid;
+    const staff = me && (me.role === 'admin' || me.role === 'mod');
+    const role = u ? u.role : null;
+    let actions = '';
+    if (!u) actions = '<p class="muted" style="text-align:center">Esse usuário não está mais online.</p>';
+    else if (isMe) actions = '<p class="muted" style="text-align:center">Esse é você 😎</p>';
+    else if (staff && role !== 'admin' && !(me.role === 'mod' && role === 'mod')) {
+      actions = `
+        <input id="umReason" maxlength="120" placeholder="Motivo (opcional)" />
+        <h4 style="margin:6px 0 0">🔇 Silenciar</h4>
+        <div class="mute-opts">
+          ${u.muted ? '<button class="btn btn-sm btn-ghost" data-a="unmute">🔊 Tirar silêncio</button>' : ''}
+          <button class="btn btn-sm btn-ghost" data-a="mute" data-min="5">5 min</button>
+          <button class="btn btn-sm btn-ghost" data-a="mute" data-min="30">30 min</button>
+          <button class="btn btn-sm btn-ghost" data-a="mute" data-min="120">2 horas</button>
+          <button class="btn btn-sm btn-ghost" data-a="mute" data-min="0">Permanente</button>
+        </div>
+        <button class="btn btn-ghost" data-a="kick">👢 Expulsar do chat</button>
+        <button class="btn btn-danger" data-a="ban">⛔ Banir do bate-papo</button>
+        ${me.role === 'admin' ? (role === 'mod'
+          ? '<button class="btn btn-outline" data-a="demote">Remover poder de moderador</button>'
+          : '<button class="btn btn-yellow" data-a="promote">🛡️ Dar poder de moderador</button>') : ''}`;
+    } else if (role === 'admin') actions = '<p class="muted" style="text-align:center">👑 Administrador da Smoke Beach</p>';
+    else if (role === 'mod') actions = '<p class="muted" style="text-align:center">🛡️ Moderador do bate-papo</p>';
+
+    SB.openModal(`
+      <div class="user-menu">
+        <div class="um-head">
+          <div class="av" style="width:64px;height:64px;border-radius:50%;margin:0 auto 10px;display:grid;place-items:center;font-weight:800;font-size:1.3rem;color:#1a1100;background:${colorOf(nick || '?')}">${esc((nick || '?').slice(0, 2).toUpperCase())}</div>
+          <b>${roleIcon(role)} ${esc(nick)}</b>
+        </div>
+        ${actions}
+        <button class="btn btn-ghost" data-close>Fechar</button>
+      </div>`, (m) => {
+      $$('[data-a]', m).forEach((b) => b.addEventListener('click', async () => {
+        const a = b.dataset.a;
+        const reason = ($('#umReason', m) || {}).value || '';
+        if (a === 'ban' && !(await SB.confirm(`Banir ${nick} do bate-papo?`, 'Banir'))) return;
+        try {
+          await mod(a, sid, { reason, minutes: b.dataset.min });
+          SB.closeModal();
+          SB.toast('Feito ✅', 'ok');
+        } catch (err) { SB.toast(err.message, 'bad'); }
+      }));
+    });
+  }
+
+  $('#clearChat').addEventListener('click', async () => {
+    if (!(await SB.confirm('Apagar todas as mensagens do bate-papo?', 'Limpar'))) return;
+    try { await mod('clear'); } catch (err) { SB.toast(err.message, 'bad'); }
+  });
+
+  /* contador de online na home */
+  SB.chatOnline = () => state.online.length;
+})();
