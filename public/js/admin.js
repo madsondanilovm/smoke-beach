@@ -1,5 +1,5 @@
 /* =========================================================
-   SMOKE BEACH — Painel admin
+   SESSION BEACH — Painel admin
    ========================================================= */
 (function () {
   'use strict';

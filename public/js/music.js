@@ -1,5 +1,5 @@
 /* =========================================================
-   SMOKE BEACH RADIO — música eletrônica gerada ao vivo
+   SESSION BEACH RADIO — música eletrônica gerada ao vivo
    (Web Audio API: bateria, baixo, pads e lead sintetizados;
     nada de arquivo de áudio, nada de direito autoral)
    ========================================================= */
@@ -7,15 +7,19 @@
   'use strict';
 
   const STATIONS = [
-    { name: '🌅 Session Beach', file: '/audio/session-beach.mp3' },
+    { name: '🔥 Session Beach Party', bpm: 128, wave: 'sawtooth', lead: 'saw', seed: 77, energy: true,
+      chords: [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], rhythm: '1.1.1..11.1.1.1.' },
+    { name: '⚡ Jetski Festival', bpm: 130, wave: 'sawtooth', lead: 'square', seed: 314, energy: true,
+      chords: [[50, 53, 57], [46, 50, 53], [53, 57, 60], [48, 52, 55]], rhythm: '1..1.1.11..1.1.1' },
     { name: '🌅 Sunset House', bpm: 120, wave: 'triangle', lead: 'marimba', seed: 7,
       chords: [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], rhythm: '1.1..1.1.1..1.1.' },
     { name: '🚤 Jetski Drive', bpm: 126, wave: 'sawtooth', lead: 'saw', seed: 21,
       chords: [[53, 56, 60], [49, 53, 56], [56, 60, 63], [51, 55, 58]], rhythm: '1..1..1.1..1..1.' },
     { name: '🌴 Lancha Night', bpm: 112, wave: 'triangle', lead: 'bell', seed: 3,
       chords: [[50, 53, 57], [46, 50, 53], [53, 57, 60], [48, 52, 55]], rhythm: '1...1.1...1.1.1.' },
-    { name: '💨 Smoke Rave', bpm: 128, wave: 'sawtooth', lead: 'square', seed: 42,
-      chords: [[52, 55, 59], [48, 52, 55], [55, 59, 62], [50, 54, 57]], rhythm: '1.11.1.1.11.1.1.' }
+    { name: '💨 Session Rave', bpm: 128, wave: 'sawtooth', lead: 'square', seed: 42,
+      chords: [[52, 55, 59], [48, 52, 55], [55, 59, 62], [50, 54, 57]], rhythm: '1.11.1.1.11.1.1.' },
+    { name: '🌅 Som do vídeo', file: '/audio/session-beach.mp3' }
   ];
 
   const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
@@ -116,6 +120,17 @@
     o.connect(f); f.connect(g); g.connect(master); g.connect(revSend); g.connect(delaySend);
     o.start(t); o.stop(t + dur + 0.05);
   }
+  function stab(t, chord, st) {
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 3;
+    f.frequency.setValueAtTime(5200, t); f.frequency.exponentialRampToValueAtTime(700, t + 0.16);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.09, t + 0.005); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+    f.connect(g); g.connect(sideBus); g.connect(revSend); g.connect(delaySend);
+    chord.forEach((m) => [-12, 0, 12].forEach((det) => {
+      const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mtof(m + 12); o.detune.value = det;
+      o.connect(f); o.start(t); o.stop(t + 0.22);
+    }));
+  }
   function riser(t, dur) {
     const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
     const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 2;
@@ -149,6 +164,12 @@
     const chord = st.chords[bar % 4];
     const intro = bar < 4, drop = bar >= 4 && bar < 12, brk = bar === 12 || bar === 13, build = bar >= 14;
 
+    if (st.energy) {
+      if (drop && s % 2 === 1) hat(t, false);
+      if (drop && (s % 4 === 2)) stab(t, chord, st);
+      if (drop && (s % 4 === 1 || s % 4 === 3)) bass(t, chord[0] - 12 + (s % 8 === 7 ? 12 : 0), sixteenth * 0.9, st);
+      if (intro && bar >= 2 && s % 4 === 2) bass(t, chord[0] - 12, sixteenth, st);
+    }
     if (!brk && !build && s % 4 === 0) kick(t);
     if (build && s % 4 === 0 && bar === 14) kick(t);
     if (!brk && s % 4 === 2) hat(t, drop);
@@ -201,7 +222,7 @@
     ui.track.textContent = st0.name;
     if (st0.file) { startFile(st0); return; }
     stopFile();
-    step = 0;
+    step = st0.energy ? 16 * 2 : 0;
     nextTime = ctx.currentTime + 0.08;
     buildMelody(STATIONS[stationIdx]);
     clearInterval(timer);
@@ -277,7 +298,7 @@
     eq: document.getElementById('plEq'),
     min: document.getElementById('plMin')
   };
-  stationIdx = Math.min(STATIONS.length - 1, Number(localStorage.getItem('sb_station')) || 0);
+  stationIdx = Math.min(STATIONS.length - 1, 0);
   vol = Number(localStorage.getItem('sb_vol') || 35) / 100;
   ui.vol.value = Math.round(vol * 100);
   if (localStorage.getItem('sb_player_min') === '1') ui.player.classList.add('min');

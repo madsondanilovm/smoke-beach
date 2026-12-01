@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Smoke Beach • Adega & Copão</title>
-  <meta name="description" content="Smoke Beach — adega e copão com gelo de sabor. Monte seu drink e peça direto no WhatsApp." />
+  <title>Session Beach • Adega & Copão</title>
+  <meta name="description" content="Session Beach — adega e copão com gelo de sabor. Monte seu drink e peça direto no WhatsApp." />
   <meta name="theme-color" content="#0a1530" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Smoke Beach" />
+  <meta name="apple-mobile-web-app-title" content="Session Beach" />
   <meta name="format-detection" content="telephone=no" />
   <link rel="manifest" href="/manifest.webmanifest" />
-  <meta property="og:title" content="Smoke Beach • Adega & Copão" />
+  <meta property="og:title" content="Session Beach • Adega & Copão" />
   <meta property="og:description" content="Copão com gelo de sabor, combos e bate-papo da galera. Peça pelo WhatsApp!" />
   <meta property="og:image" content="/img/logo-session.png" />
   <link rel="icon" type="image/png" href="/img/favicon.png" />
@@ -20,13 +20,23 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:wght@400;500;600;700;800&family=Pacifico&display=swap" rel="stylesheet" />
-  <link rel="preload" as="image" href="/img/bg-landscape.jpg" />
+  <link rel="preload" as="image" href="/img/bg-praia.webp" type="image/webp" fetchpriority="high" />
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
-  <!-- vídeo de fundo (pôr do sol) -->
+  <!-- tela de abertura -->
+  <div class="splash" id="splash" aria-hidden="true">
+    <img src="/img/logo-session.png" alt="" />
+    <div class="splash-bar"><i></i></div>
+  </div>
+
+  <!-- fundo: praia -> copo aparece piscando -->
   <div class="bg-video" aria-hidden="true">
-    <video id="bgVideo" muted playsinline webkit-playsinline autoplay loop preload="auto" disablepictureinpicture></video>
+    <div class="bg-slides" id="bgSlides">
+      <picture><source srcset="/img/bg-praia.webp" type="image/webp" /><img class="bg-a" src="/img/bg-praia.jpg" alt="" fetchpriority="high" decoding="async" /></picture>
+      <picture><source srcset="/img/bg-praia-copo.webp" type="image/webp" /><img class="bg-b" id="bgB" src="/img/bg-praia-copo.jpg" alt="" decoding="async" /></picture>
+      <div class="bg-flash" id="bgFlash"></div>
+    </div>
     <div class="bg-overlay" id="bgOverlay"></div>
   </div>
   <!-- ====== TOPO ====== -->
@@ -35,7 +45,7 @@
   <header class="nav" id="nav">
     <a href="#inicio" class="nav-brand" data-link>
       <img src="/img/logo-session.png" alt="Logo" class="logo-round" />
-      <span class="brand-word">Smoke <b>Beach</b></span>
+      <span class="brand-word">Session <b>Beach</b></span>
     </a>
     <nav class="nav-links" id="navLinks">
       <a href="#inicio" data-link>Início</a>
@@ -235,11 +245,11 @@
         <div class="split-text">
           <span class="kicker">Bate-papo ao vivo</span>
           <h2>Cola no <em>chat</em> da galera</h2>
-          <p>Entre no bate-papo global da Smoke Beach, escolha seu nickname e troque ideia com todo mundo que está online agora.</p>
+          <p>Entre no bate-papo global da Session Beach, escolha seu nickname e troque ideia com todo mundo que está online agora.</p>
           <a href="#chat" data-link class="btn btn-yellow">💬 Entrar no bate-papo</a>
         </div>
         <div class="split-card chat-preview">
-          <div class="cp-msg"><b class="r-admin">👑 SmokeBeach</b> Bem-vindos à orla mais gelada! 🌴</div>
+          <div class="cp-msg"><b class="r-admin">👑 SessionBeach</b> Bem-vindos à orla mais gelada! 🌴</div>
           <div class="cp-msg"><b>Praiano</b> Copão de red com gelo de coco é outro nível 🔥</div>
           <div class="cp-msg"><b class="r-mod">🛡️ Jet</b> Hoje tem promoção, fiquem ligados!</div>
           <div class="cp-online"><span class="dot-live"></span> <span id="previewOnline">Galera online</span></div>
@@ -252,7 +262,7 @@
       <div class="page-hero small">
         <div class="page-hero-inner">
           <span class="kicker">Cardápio</span>
-          <h1>Bebidas <em>Smoke Beach</em></h1>
+          <h1>Bebidas <em>Session Beach</em></h1>
           <p>Escolha seu copão, monte com gelo de sabor e envie o pedido direto pro WhatsApp.</p>
         </div>
       </div>
@@ -284,7 +294,7 @@
       <div class="page-hero">
         <div class="page-hero-inner">
           <span class="kicker">Sobre nós</span>
-          <h1>Muito prazer, <em>Smoke Beach</em></h1>
+          <h1>Muito prazer, <em>Session Beach</em></h1>
         </div>
       </div>
       <div class="container about">
@@ -348,7 +358,7 @@
           <div class="chat-main">
             <div class="chat-head">
               <div>
-                <b>🌴 Smoke Beach • Global</b>
+                <b>🌴 Session Beach • Global</b>
                 <span class="muted small" id="chatStatus">conectando…</span>
               </div>
               <div class="chat-head-actions">
@@ -480,7 +490,7 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <span>© <span id="year"></span> Smoke Beach • Beba com moderação. Venda proibida para menores de 18 anos.</span>
+      <span>© <span id="year"></span> Session Beach • Beba com moderação. Venda proibida para menores de 18 anos.</span>
       <a href="#admin" data-link class="admin-link" title="Acesso admin">👑</a>
     </div>
   </footer>
@@ -499,7 +509,7 @@
     <button class="pl-btn" id="plPlay" aria-label="Tocar música">▶</button>
     <div class="pl-info">
       <div class="pl-eq" id="plEq"><i></i><i></i><i></i><i></i><i></i></div>
-      <div class="pl-text"><small>Smoke Beach Radio</small><b id="plTrack">Toque o play 🎧</b></div>
+      <div class="pl-text"><small>Session Beach Radio</small><b id="plTrack">Toque o play 🎧</b></div>
     </div>
     <button class="pl-btn small" id="plNext" aria-label="Próxima">⏭</button>
     <input type="range" id="plVol" min="0" max="100" value="35" aria-label="Volume" />

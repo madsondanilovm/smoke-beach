@@ -1,5 +1,5 @@
 /*
- * SMOKE BEACH — Adega & Copão
+ * SESSION BEACH — Adega & Copão
  * Servidor Node.js SEM dependências externas (só módulos nativos).
  * - Serve o site (pasta /public)
  * - API do cardápio (produtos, gelos de sabor, configurações da loja)
@@ -22,6 +22,9 @@ const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const SEED_FILE = path.join(__dirname, 'seed.json');
 const PUBLIC_DIR = path.join(__dirname, 'public');
+// versão dos arquivos: muda a cada deploy, obrigando o navegador a baixar CSS/JS novos
+const BUILD = (process.env.RENDER_GIT_COMMIT || String(Date.now())).slice(0, 10);
+let indexCache = null;
 const UPSTASH_URL = (process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/$/, '');
 const UPSTASH_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || '';
 const UPSTASH_KEY = process.env.UPSTASH_KEY || 'smokebeach:db';
@@ -45,6 +48,11 @@ function normalizeDb(d) {
   const seed = seedData();
   d = d && typeof d === 'object' ? d : {};
   d.settings = Object.assign({}, seed.settings, d.settings || {});
+  // nome novo da marca: troca o antigo que ficou salvo
+  for (const k of Object.keys(d.settings)) {
+    if (typeof d.settings[k] === 'string') d.settings[k] = d.settings[k].replace(/Smoke Beach/g, 'Session Beach').replace(/SMOKE BEACH/g, 'SESSION BEACH');
+  }
+  if (d.settings.instagram === 'smokebeach') d.settings.instagram = 'sessionbeach';
   if (!Array.isArray(d.categories)) d.categories = seed.categories;
   if (!Array.isArray(d.products)) d.products = seed.products;
   if (!Array.isArray(d.flavors)) d.flavors = seed.flavors;
@@ -309,7 +317,7 @@ function muteInfo(userId) {
   return m;
 }
 
-const RESERVED = /(^|[^a-z])(adm|admin|administrador|moderador|smoke ?beach|sistema|system)([^a-z]|$)/i;
+const RESERVED = /(^|[^a-z])(adm|admin|administrador|moderador|smoke ?beach|session ?beach|sistema|system)([^a-z]|$)/i;
 
 function chatJoin(req, body) {
   const ip = clientIp(req);
@@ -580,6 +588,13 @@ function serveStatic(req, res, pathname) {
   if (rel === '/' || !path.extname(rel)) rel = '/index.html';
   const file = path.normalize(path.join(PUBLIC_DIR, rel));
   if (!file.startsWith(PUBLIC_DIR)) return send(res, 403, 'Proibido');
+  if (rel === '/index.html') {
+    try {
+      if (!indexCache) indexCache = fs.readFileSync(file, 'utf8').replace(/(\/(?:css|js)\/[\w.-]+\.(?:css|js))"/g, `$1?v=${BUILD}"`);
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+      return res.end(req.method === 'HEAD' ? undefined : indexCache);
+    } catch { return send(res, 404, 'Não encontrado'); }
+  }
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) return send(res, 404, 'Não encontrado');
     const ext = path.extname(file).toLowerCase();
@@ -791,7 +806,7 @@ server.keepAliveTimeout = 65000;
 server.headersTimeout = 66000;
 
 loadDb().then(() => {
-  server.listen(PORT, () => console.log(`🌴 Smoke Beach rodando em http://localhost:${PORT}  (armazenamento: ${USE_REDIS ? 'Upstash Redis' : 'arquivo local'})`));
+  server.listen(PORT, () => console.log(`🌴 Session Beach rodando em http://localhost:${PORT}  (armazenamento: ${USE_REDIS ? 'Upstash Redis' : 'arquivo local'})`));
 });
 
 async function shutdown() {

@@ -1,5 +1,5 @@
 /* =========================================================
-   SMOKE BEACH — app principal (cardápio, carrinho, rotas)
+   SESSION BEACH — app principal (cardápio, carrinho, rotas)
    ========================================================= */
 (function () {
   'use strict';
@@ -115,10 +115,10 @@
 
   function applySettings() {
     const s = SB.store.settings;
-    document.title = `${s.storeName || 'Smoke Beach'} • Adega & Copão`;
+    document.title = `${s.storeName || 'Session Beach'} • Adega & Copão`;
     $('#heroSlogan').textContent = s.slogan || '';
     $('#footerSlogan').textContent = s.slogan || '';
-    const hello = wppLink(`Olá, ${s.storeName || 'Smoke Beach'}! 🌴`);
+    const hello = wppLink(`Olá, ${s.storeName || 'Session Beach'}! 🌴`);
     ['#heroWpp', '#wppFloat', '#cWpp', '#fWpp'].forEach((sel) => { $(sel).href = hello; });
     $('#cPhone').textContent = s.phoneDisplay || s.whatsapp || '';
     $('#fPhone').textContent = s.phoneDisplay || '';
@@ -446,7 +446,7 @@
     }
     const s = SB.store.settings;
     const msg = [
-      `🌴 *NOVO PEDIDO — ${s.storeName || 'SMOKE BEACH'}*`,
+      `🌴 *NOVO PEDIDO — ${s.storeName || 'SESSION BEACH'}*`,
       `Pedido: *#${order.id}*`,
       '',
       ...order.items.map((i) => `▪️ ${i.qty}x *${i.name}*${i.flavor ? `\n    🧊 Gelo: ${i.flavor}` : ''}${i.note ? `\n    📝 ${i.note}` : ''}\n    ${BRL(i.unit * i.qty)}`),
@@ -549,29 +549,58 @@
     set();
   })();
 
-  /* Vídeo de fundo: vertical no celular, horizontal no computador */
-  (function bgVideo() {
-    const v = $('#bgVideo');
-    const conn = navigator.connection || {};
-    if (conn.saveData || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; // economia de dados: fica a foto
-    let current = '';
-    const pick = () => {
-      const portrait = window.innerHeight > window.innerWidth;
-      const src = portrait ? '/video/bg-portrait.mp4' : '/video/bg-landscape.mp4';
-      if (src === current) return;
-      const t = v.currentTime || 0;
-      current = src;
-      v.poster = portrait ? '/img/bg-portrait.jpg' : '/img/bg-landscape.jpg';
-      v.src = src;
-      v.addEventListener('loadeddata', function once() { v.removeEventListener('loadeddata', once); try { v.currentTime = t % (v.duration || 21.5); } catch {} }, { once: true });
-      v.play().catch(() => {});
-    };
-    v.addEventListener('playing', () => v.classList.add('on'));
-    pick();
-    let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(pick, 400); });
-    // se o navegador pausar (economia de bateria / aba em segundo plano), retoma
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && v.paused) v.play().catch(() => {}); });
-    ['touchend', 'click'].forEach((ev) => window.addEventListener(ev, () => { if (v.paused) v.play().catch(() => {}); }, { once: true, passive: true }));
+  /* Fundo: praia -> o copo aparece "piscando" -> fica -> volta suave (loop) */
+  (function bgSlides() {
+    const B = $('#bgB'), flash = $('#bgFlash');
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const set = (o) => { B.style.opacity = o; };
+    const ready = B.decode ? B.decode().catch(() => {}) : Promise.resolve();
+    async function flicker() {
+      B.classList.add('instant');
+      // pisca como luz neon "acendendo"
+      const seq = [[1, 60], [0, 120], [0.9, 45], [0, 200], [1, 70], [0.15, 60], [1, 40], [0, 340], [1, 0]];
+      for (const [o, t] of seq) {
+        set(o);
+        if (o > 0.8) { flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go'); }
+        await wait(t);
+      }
+      B.classList.remove('instant');
+    }
+    async function loop() {
+      await ready;
+      if (reduce) { set(1); return; }
+      for (;;) {
+        await wait(document.hidden ? 1500 : 4200);   // praia
+        if (document.hidden) continue;
+        await flicker();                              // copo aparece piscando
+        await wait(7000);                             // copo fica
+        set(0);                                       // volta suave pra praia
+        await wait(1800);
+      }
+    }
+    loop();
+  })();
+
+  /* Tela de abertura some quando o fundo carrega */
+  (function splash() {
+    const sp = $('#splash'); if (!sp) return;
+    const img = document.querySelector('.bg-a');
+    let done = false;
+    const hide = () => { if (done) return; done = true; sp.classList.add('out'); document.body.classList.add('loaded'); setTimeout(() => sp.remove(), 900); };
+    if (img.complete) setTimeout(hide, 500); else { img.addEventListener('load', () => setTimeout(hide, 350)); img.addEventListener('error', hide); }
+    setTimeout(hide, 3500);
+  })();
+
+  /* Elementos aparecem suavemente ao rolar */
+  (function reveal() {
+    if (!('IntersectionObserver' in window)) return;
+    const io = new IntersectionObserver((ents) => ents.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+    const scan = () => $$('.section-head, .step, .split-text, .chat-preview, .about-text, .about-logo, .c-card, .map-wrap, .flavors-box, .menu-cat > h2').forEach((el) => {
+      if (!el.classList.contains('rv')) { el.classList.add('rv'); io.observe(el); }
+    });
+    scan();
+    document.addEventListener('sb:route', () => setTimeout(scan, 30));
   })();
 
   /* Escurece o fundo conforme a pessoa desce na página inicial */
@@ -580,7 +609,7 @@
     const upd = () => {
       const home = document.body.classList.contains('v-inicio');
       const k = home ? Math.min(1, window.scrollY / (window.innerHeight * 0.8)) : 1;
-      root.style.setProperty('--ov', (0.3 + k * 0.38).toFixed(3));
+      root.style.setProperty('--ov', (0.18 + k * 0.5).toFixed(3));
     };
     window.addEventListener('scroll', upd, { passive: true });
     document.addEventListener('sb:route', upd);

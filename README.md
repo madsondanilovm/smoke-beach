@@ -1,6 +1,6 @@
-# 🌴 Smoke Beach — Adega & Copão
+# 🌴 Session Beach — Adega & Copão
 
-Site da Smoke Beach: cardápio de bebidas com **gelo de sabor**, pedido direto no **WhatsApp**, **bate-papo global** com moderação, **painel admin** e **música eletrônica** tocando no site.
+Site da Session Beach: cardápio de bebidas com **gelo de sabor**, pedido direto no **WhatsApp**, **bate-papo global** com moderação, **painel admin** e **música eletrônica** tocando no site.
 
 - Feito em **Node.js puro** (nenhuma dependência pra instalar: nada de `npm install`).
 - A música é **gerada ao vivo no navegador** (sintetizador Web Audio), então não tem arquivo MP3 nem problema de direito autoral.
@@ -49,7 +49,7 @@ Crie um repositório (ex: `smoke-beach`) e envie todos os arquivos desta pasta:
 ```bash
 git init
 git add .
-git commit -m "Smoke Beach"
+git commit -m "Session Beach"
 git branch -M main
 git remote add origin https://github.com/SEU-USUARIO/smoke-beach.git
 git push -u origin main
