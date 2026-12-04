@@ -59,6 +59,7 @@
       <a href="#admin" data-link class="nav-admin hidden" id="navAdmin">👑 Admin</a>
       <a href="#admin" data-link class="nav-team" id="navTeam">🔐 Equipe</a>
       <a href="#" class="nav-install hidden" id="navInstall">📲 Baixar app</a>
+      <a href="#" class="nav-logout hidden" id="navLogout">🚪 Sair da conta</a>
     </nav>
     <div class="nav-actions">
       <span class="open-badge" id="openBadge">● Aberto</span>
@@ -316,6 +317,7 @@
           <div class="op-actions">
             <button class="btn btn-sm btn-yellow" id="opSound">🔔 Ativar som</button>
             <label class="switch-row hidden" id="opOpenWrap"><input type="checkbox" id="opOpen" /> <span>Loja aberta</span></label>
+            <button class="btn btn-sm btn-wpp" id="opBot">📱 Robô do WhatsApp</button>
             <button class="btn btn-sm btn-ghost" data-pw>🔑 Senha</button>
             <button class="btn btn-sm btn-ghost" id="opLogout">Sair</button>
           </div>
@@ -327,6 +329,7 @@
           <button data-f="entregador">🛵 Entregador <b id="cEnt">0</b></button>
           <button data-f="recusado">❌ Recusados</button>
         </div>
+        <div class="search op-search"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M10 2a8 8 0 0 1 6.3 12.9l5.4 5.4-1.4 1.4-5.4-5.4A8 8 0 1 1 10 2Zm0 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12Z"/></svg><input id="opSearch" type="search" placeholder="Buscar: item (ex.: red label), cliente, nº do pedido, bairro…" autocomplete="off" enterkeyhint="search" /></div>
         <div id="opList" class="op-list"></div>
       </div>
     </section>

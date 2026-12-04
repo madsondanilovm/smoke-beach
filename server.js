@@ -873,6 +873,21 @@ async function handleApi(req, res, url) {
       return send(res, 200, { token: signToken(me) });
     }
 
+    /* --- 📱 robô do WhatsApp (QR Code): admin e funcionário --- */
+    if (resource === 'whatsapp') {
+      const BOT_URL = (process.env.WHATSAPP_BOT_URL || 'https://md-whatsapp-bot-u933.onrender.com').replace(/\/$/, '');
+      const BOT_ID = (process.env.WHATSAPP_BOT_ID || 'smoke').trim();
+      const BOT_KEY = process.env.WHATSAPP_BOT_KEY || '';
+      if (!BOT_KEY) return send(res, 200, { configured: false });
+      const act = ['connect', 'restart', 'newqr'].includes(id) && m === 'POST' ? '/' + id : '';
+      try {
+        const r = await fetch(BOT_URL + '/store/' + encodeURIComponent(BOT_ID) + act, { method: act ? 'POST' : 'GET', headers: { 'x-store-key': BOT_KEY }, signal: AbortSignal.timeout(act ? 45000 : 20000) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) return send(res, 502, { error: j.error || 'O robô não respondeu (' + r.status + ').' });
+        return send(res, 200, Object.assign({ configured: true }, j));
+      } catch (e) { return send(res, 502, { error: 'O robô está acordando. Tente de novo em 1 minuto.' }); }
+    }
+
     /* --- pedidos dos clientes: admin e funcionário --- */
     if (resource === 'orders' && m === 'GET') {
       return send(res, 200, { orders: db.orders.slice(0, url.searchParams.get('all') ? 3000 : 150), pending: db.orders.filter((o) => o.status === 'novo').length, couriers: db.settings.couriers || '' });

@@ -542,6 +542,12 @@
   }
   window.addEventListener('hashchange', route);
   $('#burger').addEventListener('click', () => $('#navLinks').classList.toggle('open'));
+  // deslogar da conta da equipe (admin ou funcionário)
+  $('#navLogout').addEventListener('click', async (e) => {
+    e.preventDefault(); $('#navLinks').classList.remove('open');
+    if (!(await SB.confirm('Sair da conta da equipe neste aparelho?', 'Sair', false))) return;
+    SB.setAdmin(''); location.hash = '#inicio'; SB.toast('Você saiu da conta 👋', 'ok');
+  });
   document.addEventListener('click', (e) => {
     const a = e.target.closest('a[href="#destaques"]');
     if (a && location.hash === '' ) { e.preventDefault(); $('#destaques').scrollIntoView({ behavior: 'smooth' }); }
@@ -561,6 +567,8 @@
     $('#navAdmin').classList.toggle('hidden', !SB.isAdmin);
     $('#navOrders').classList.toggle('hidden', !SB.isTeam);
     $('#navTeam').classList.toggle('hidden', SB.isTeam);
+    $('#navLogout').classList.toggle('hidden', !SB.isTeam);
+    $('#navLogout').textContent = SB.isTeam ? `🚪 Sair (${String(t.name || t.user || 'equipe').replace(/\s*\(.*\)/, '')})` : '🚪 Sair da conta';
     SB.listeners.admin.forEach((fn) => fn(SB.isAdmin));
     SB.renderAll();
   };

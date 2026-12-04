@@ -119,8 +119,22 @@
         ${paraEntregar(o) ? '<button class="btn btn-courier" data-act="entregador">🛵 ENVIAR DADOS DO CLIENTE PARA O ENTREGADOR</button>' : ''}
       </article>`;
   }
+  let opQ = '';
+  const fold = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const matches = (o) => {
+    if (!opQ) return true;
+    const hay = fold([o.id, o.customer, o.phone, o.address, o.payment, o.note, ...o.items.map((i) => [i.name, i.flavor, i.note, ...(i.options || []).map((x) => x.label)].join(' '))].join(' '));
+    return opQ.split(/\s+/).every((w) => hay.includes(w));
+  };
+  $('#opSearch').addEventListener('input', (e) => { opQ = fold(e.target.value.trim()); render(); });
   function render() {
     counts();
+    // com busca: procura em todos os pedidos (qualquer status)
+    if (opQ) {
+      const found = orders.filter(matches);
+      $('#opList').innerHTML = found.length ? `<p class="muted small op-found">🔍 ${found.length} pedido(s) encontrado(s) em todas as abas</p>` + found.map(card).join('') : '<div class="empty">Nenhum pedido com essa busca.</div>';
+      return;
+    }
     const list = orders.filter((o) => filter === 'novo' ? o.status === 'novo' : filter === 'andamento' ? ANDAMENTO.includes(o.status) : filter === 'feitos' ? o.status === 'concluído' : filter === 'entregador' ? paraEntregar(o) : o.status === 'recusado');
     const empty = { novo: '🙌 Nenhum pedido esperando. Assim que chegar, o alarme toca.', andamento: 'Nenhum pedido em andamento.', feitos: 'Nenhum pedido concluído ainda.', entregador: '🛵 Nenhuma entrega para mandar agora. Pedidos de entrega aceitos aparecem aqui.', recusado: 'Nenhum pedido recusado.' }[filter];
     $('#opList').innerHTML = list.length ? list.map(card).join('') : `<div class="empty">${empty}</div>`;
@@ -254,5 +268,62 @@
     try { await SB.api('/api/admin/settings', { method: 'PUT', body: { isOpen: e.target.checked } }); SB.toast(e.target.checked ? '🟢 Loja ABERTA' : '🔴 Loja FECHADA', 'ok'); }
     catch (err) { SB.toast(err.message, 'bad'); e.target.checked = !e.target.checked; }
   });
+  /* ---------- 📱 robô do WhatsApp: QR Code para conectar o número da Smoke ---------- */
+  let botT = null;
+  const BOT_ST = { conectado: '🟢 Conectado e respondendo', 'aguardando QR': '🟡 Esperando ler o QR Code', conectando: '🟡 Conectando…', reconectando: '🟡 Reconectando…', desconectado: '🔴 Desconectado', erro: '🔴 Erro' };
+  async function botLoad(m, action) {
+    const st = $('#botSt', m); if (!st) { clearInterval(botT); return; }
+    try {
+      const d = await SB.api('/api/admin/whatsapp' + (action ? '/' + action : ''), action ? { method: 'POST', body: {} } : {});
+      if (!d.configured) { st.textContent = '⚙️ Robô ainda não configurado no servidor.'; return; }
+      st.textContent = BOT_ST[d.status] || d.status;
+      $('#botMe', m).textContent = d.me ? `Número: ${String(d.me.id || '').split(':')[0].split('@')[0]}${d.me.name ? ' (' + d.me.name + ')' : ''}` : '';
+      $('#botQr', m).innerHTML = d.qr ? `<img src="${esc(d.qr)}" alt="QR Code do WhatsApp" />` : d.status === 'conectado' ? '<div class="bot-ok">✅</div>' : '';
+      $('#botStats', m).textContent = d.stats ? `Respondeu ${d.stats.replies || 0} cliente(s) desde que ligou` : '';
+      $('#botErr', m).textContent = d.lastError && d.status !== 'conectado' ? d.lastError : '';
+      $('#botHow', m).classList.toggle('hidden', !d.qr);
+    } catch (e) { st.textContent = '⏳ ' + e.message; }
+  }
+  $('#opBot').addEventListener('click', () => {
+    SB.openModal(`
+      <div class="modal-body bot-box">
+        <h3>📱 Robô do WhatsApp da Smoke</h3>
+        <p class="muted small">Quando um cliente chama o WhatsApp da Smoke, o robô responde sozinho com uma mensagem simpática e o link do cardápio.</p>
+        <div class="bot-st" id="botSt">⏳ Verificando…</div>
+        <small class="muted" id="botMe"></small>
+        <div class="bot-qr" id="botQr"></div>
+        <ol class="bot-how hidden" id="botHow">
+          <li>No celular da Smoke, abra o <b>WhatsApp</b>.</li>
+          <li>Toque nos <b>3 pontinhos</b> (Android) ou em <b>Configurações</b> (iPhone) → <b>Dispositivos conectados</b> → <b>Conectar dispositivo</b>.</li>
+          <li>Aponte a câmera para o QR Code acima.</li>
+        </ol>
+        <p class="err" id="botErr"></p>
+        <small class="muted" id="botStats"></small>
+        <div class="bot-btns">
+          <button class="btn btn-wpp" data-b="connect">🔌 Conectar</button>
+          <button class="btn btn-ghost" data-b="restart">↻ Reconectar</button>
+          <button class="btn btn-ghost" data-b="newqr">🆕 Gerar QR novo</button>
+        </div>
+        <details class="bot-safe"><summary>🛡️ Como o robô evita bloqueio</summary>
+          <ul>
+            <li>Responde só quem <b>chamou primeiro</b> — nunca manda mensagem em massa.</li>
+            <li>Cada cliente recebe o cardápio <b>1 vez a cada 24 h</b> (ou se pedir "cardápio").</li>
+            <li>Espera alguns segundos, marca como lida e aparece <b>"digitando…"</b> antes de responder, como uma pessoa.</li>
+            <li>Sorteia entre <b>4 mensagens diferentes</b>, então o texto não sai sempre igual.</li>
+            <li>Se alguém da Smoke responder a conversa pelo celular, o robô <b>fica quieto</b> com aquele cliente por 2 horas.</li>
+            <li>Tem limite de respostas por hora e por dia.</li>
+          </ul>
+        </details>
+        <button class="btn btn-ghost btn-block" data-close>Fechar</button>
+      </div>`, (m) => {
+      m.addEventListener('click', async (e) => {
+        const b = e.target.closest('[data-b]'); if (!b) return;
+        if (b.dataset.b === 'newqr' && !(await SB.confirm('Gerar um QR novo desconecta o WhatsApp atual do robô. Continuar?', 'Gerar QR', false))) return;
+        $('#botSt', m).textContent = '⏳ Aguarde…'; botLoad(m, b.dataset.b);
+      });
+      botLoad(m); clearInterval(botT); botT = setInterval(() => { if (!document.hidden) botLoad(m); }, 5000);
+    });
+  });
+
   $('#opLogout').addEventListener('click', () => { SB.setAdmin(''); location.hash = '#admin'; SB.toast('Você saiu da conta da equipe'); });
 })();

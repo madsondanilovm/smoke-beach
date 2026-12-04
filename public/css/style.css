@@ -1334,3 +1334,22 @@ body.has-ibar .player, body.has-ibar .wpp-float { opacity: 0; pointer-events: no
 .ig-arrow { text-align: center; font-size: 1.8rem; color: var(--yellow); animation: bounce 1s ease-in-out infinite; }
 @keyframes bounce { 50% { transform: translateY(6px); } }
 html.is-app .nav-install, html.is-app [data-install] { display: none !important; }
+
+/* busca na tela de pedidos, sair da conta e robô do WhatsApp */
+.op-search { margin-bottom: 12px; position: sticky; top: calc(var(--nav-h) + 6px); z-index: 5; }
+.op-search input { font-size: 16px; }
+.op-found { grid-column: 1 / -1; margin: 0; }
+.nav-logout { color: #ff9a9a !important; border: 1px solid rgba(229, 38, 43, .35); }
+.bot-box { display: flex; flex-direction: column; gap: 10px; padding: 20px 18px; }
+.bot-box h3 { margin: 0; }
+.bot-st { font-weight: 800; font-size: 1.05rem; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .06); }
+.bot-qr { display: grid; place-items: center; }
+.bot-qr img { width: min(280px, 80vw); background: #fff; padding: 10px; border-radius: 16px; }
+.bot-ok { font-size: 3rem; }
+.bot-how { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: .9rem; }
+.bot-btns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.bot-btns .btn { padding: 10px 6px; font-size: .85rem; white-space: normal; }
+.bot-safe { background: rgba(255, 255, 255, .04); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: .88rem; }
+.bot-safe summary { cursor: pointer; font-weight: 700; }
+.bot-safe ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+@media (max-width: 760px) { .op-search { top: calc(var(--nav-h) + 4px); } .bot-btns { grid-template-columns: 1fr; } }

@@ -8,9 +8,15 @@
 
   const STATIONS = [
     // reggae na entrada: one drop (bumbo + aro no 3º tempo), guitarra no contratempo, órgão "bubble" e baixo redondo
-    { name: '🟡 Smoke Reggae', style: 'reggae', bpm: 76, seed: 11,
+    // reggae raiz (pegada clássica jamaicana, anos 70): one drop lento, menor, melódica e metais
+    { name: '🦁 Roots Reggae', style: 'reggae', bpm: 72, seed: 7, scale: [0, 3, 5, 7, 10], root: 57, horns: true,
+      chords: [[57, 60, 64], [62, 66, 69], [57, 60, 64], [64, 67, 71]] },
+    // reggae brasileiro (pegada praiana/maranhense): maior, mais pra cima, bumbo em todos os tempos
+    { name: '🇧🇷 Reggae Brasileiro', style: 'reggae', bpm: 84, seed: 31, scale: [0, 2, 4, 7, 9], root: 60, steppers: true,
+      chords: [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60]] },
+    { name: '🟡 Smoke Reggae', style: 'reggae', bpm: 76, seed: 11, scale: [0, 2, 4, 7, 9], root: 55,
       chords: [[55, 59, 62], [60, 64, 67], [62, 66, 69], [60, 64, 67]] },
-    { name: '🌿 Roots do Vergel', style: 'reggae', bpm: 72, seed: 23,
+    { name: '🌿 Roots do Vergel', style: 'reggae', bpm: 70, seed: 23, scale: [0, 3, 5, 7, 10], root: 57, horns: true,
       chords: [[57, 60, 64], [62, 65, 69], [57, 60, 64], [64, 68, 71]] },
     { name: '🔥 Smoke Party', bpm: 128, wave: 'sawtooth', lead: 'saw', seed: 77, energy: true,
       chords: [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], rhythm: '1.1.1..11.1.1.1.' },
@@ -167,15 +173,54 @@
     o.start(t); o2.start(t); o.stop(t + dur + 0.05); o2.stop(t + dur + 0.05);
   }
   const BASS_LINE = [[0, 0, 5], [6, 7, 2], [8, 0, 3], [11, 12, 1], [12, 7, 2], [14, 4, 2]]; // [passo, intervalo, duração em 16 avos]
+  const BASS_BR = [[0, 0, 3], [3, 0, 1], [4, 7, 2], [8, 0, 3], [11, 4, 1], [12, 7, 2], [14, 12, 2]];
+  function melodica(t, midi, dur) { // melódica/órgão "de boca": dois osciladores, vibrato e filtro suave
+    const o = ctx.createOscillator(), o2 = ctx.createOscillator(), lfo = ctx.createOscillator(), lg = ctx.createGain(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    o.type = 'sawtooth'; o2.type = 'square'; o.frequency.value = mtof(midi); o2.frequency.value = mtof(midi); o2.detune.value = 6;
+    lfo.frequency.value = 5.2; lg.gain.value = 7; lfo.connect(lg); lg.connect(o.detune); lg.connect(o2.detune);
+    f.type = 'lowpass'; f.frequency.value = 1900; f.Q.value = 1.2;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.06, t + 0.06); g.gain.setValueAtTime(0.055, t + Math.max(0.08, dur - 0.08)); g.gain.linearRampToValueAtTime(0.0001, t + dur);
+    o.connect(f); o2.connect(f); f.connect(g); g.connect(master); g.connect(revSend); g.connect(delaySend);
+    [o, o2, lfo].forEach((x) => { x.start(t); x.stop(t + dur + 0.05); });
+  }
+  function horns(t, chord) { // metais curtos (trompete + sax) respondendo no fim do compasso
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1300; f.Q.value = 0.7;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.07, t + 0.03); g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+    f.connect(g); g.connect(master); g.connect(revSend);
+    [chord[0] + 12, chord[2] + 12].forEach((m) => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mtof(m); o.connect(f); o.start(t); o.stop(t + 0.4); });
+  }
+  let rMel = [];
+  function buildReggaeMelody(st) { // frase original de 4 compassos, só com notas da escala (nada copiado de música existente)
+    const r = rng(st.seed), sc = st.scale || [0, 3, 5, 7, 10], base = (st.root || 57) + 12;
+    const pool = []; for (let o = 0; o < 2; o++) for (const iv of sc) pool.push(base + iv + o * 12);
+    let idx = 3; rMel = [];
+    for (let bar = 0; bar < 4; bar++) {
+      const notes = Array(16).fill(null);
+      const spots = bar % 2 === 0 ? [0, 3, 6, 10, 12] : [2, 6, 8, 14];
+      for (const sp of spots) {
+        if (r() < 0.22) continue;
+        idx = Math.max(0, Math.min(pool.length - 1, idx + Math.round((r() - 0.5) * 3)));
+        notes[sp] = pool[idx];
+      }
+      rMel.push(notes);
+    }
+  }
   function scheduleReggae(st, t) {
     const six = 60 / st.bpm / 4, bar = Math.floor(step / 16) % 16, s = step % 16, chord = st.chords[bar % 4];
     const intro = bar < 2, outro = bar === 15;
     if (s === 4 || s === 12) skank(t, chord);                          // contratempo (2 e 4)
     if (!intro && (s === 6 || s === 14)) bubble(t, chord);             // órgão
     if (!intro && s % 2 === 0) noise(t, s % 4 === 2 ? 0.05 : 0.03, 'highpass', 8000, s % 4 === 2 ? 0.09 : 0.05);
-    if (!intro && s === 8) { kick(t); rim(t); }                         // one drop
+    if (st.steppers) { if (!intro && s % 4 === 0) kick(t); if (!intro && s === 8) rim(t); }   // brasileiro: bumbo em todo tempo
+    else if (!intro && s === 8) { kick(t); rim(t); }                    // one drop
     if (!intro && bar % 4 === 3 && s >= 12 && s % 2 === 0) rim(t);     // virada
-    if (!outro) for (const [ps, iv, len] of BASS_LINE) if (ps === s && (!intro || ps === 0 || ps === 8)) dub(t, chord[0] - 24 + iv, six * len * 0.95);
+    if (!outro) for (const [ps, iv, len] of (st.steppers ? BASS_BR : BASS_LINE)) if (ps === s && (!intro || ps === 0 || ps === 8)) dub(t, chord[0] - 24 + iv, six * len * 0.95);
+    // melódica a partir do 4º compasso (pausa no meio pra respirar), metais no fim de alguns compassos
+    if (bar >= 4 && bar !== 8 && bar !== 9 && rMel.length) {
+      const row = rMel[bar % 4], n = row[s];
+      if (n != null) { let k = s + 1; while (k < 16 && row[k] == null) k++; melodica(t, n, six * Math.min(6, k - s) * 0.95); }
+    }
+    if (st.horns && (bar === 7 || bar === 11 || bar === 15) && (s === 12 || s === 14)) horns(t, chord);
     if (!intro && s === 0 && bar % 2 === 0) pad(t, chord, six * 32, { wave: 'triangle' });
   }
 
@@ -263,7 +308,7 @@
     stopFile();
     step = st0.energy ? 16 * 2 : 0;
     nextTime = ctx.currentTime + 0.08;
-    if (!st0.style) buildMelody(STATIONS[stationIdx]);
+    if (!st0.style) buildMelody(STATIONS[stationIdx]); else buildReggaeMelody(st0);
     clearInterval(timer);
     timer = setInterval(scheduler, 25);
     ui.track.textContent = STATIONS[stationIdx].name;
