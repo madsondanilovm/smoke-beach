@@ -604,8 +604,9 @@
     const img = document.querySelector('.bg-a');
     let done = false;
     const hide = () => { if (done) return; done = true; document.dispatchEvent(new Event('smk:enter')); sp.classList.add('out'); document.body.classList.add('loaded'); setTimeout(() => sp.remove(), 900); };
-    if (img.complete) setTimeout(hide, 1400); else { img.addEventListener('load', () => setTimeout(hide, 1100)); img.addEventListener('error', hide); }
-    setTimeout(hide, 3500);
+    const t0 = Date.now(), go = () => setTimeout(hide, Math.max(300, 4300 - (Date.now() - t0))); // dá tempo da tragada
+    if (img.complete) go(); else { img.addEventListener('load', go); img.addEventListener('error', go); }
+    setTimeout(hide, 6500);
   })();
 
   /* Elementos aparecem suavemente ao rolar */

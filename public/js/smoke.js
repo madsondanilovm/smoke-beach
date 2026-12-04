@@ -48,7 +48,7 @@
         x: cx() + (strong ? (Math.random() - 0.5) * 80 : Math.min(innerWidth * 0.74, 340) * 0.2 + Math.random() * 12), y: cy() + (strong ? (Math.random() - 0.5) * 60 : Math.min(innerWidth * 0.74, 340) * 0.09),
         vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - (strong ? 0.4 : 0.2),
         r: strong ? 60 + Math.random() * 90 : 18 + Math.random() * 16, gr: strong ? 1.6 + Math.random() * 1.4 : 0.55,
-        a: strong ? 0.62 : 0.5, fa: strong ? 0.008 + Math.random() * 0.005 : 0.006,
+        a: strong ? 0.5 : 0.5, fa: strong ? 0.009 + Math.random() * 0.006 : 0.006,
         rot: Math.random() * 6.3, vr: (Math.random() - 0.5) * 0.02, s: sprites[Math.random() < 0.18 ? 2 : Math.random() < 0.5 ? 0 : 1]
       });
     }
@@ -58,7 +58,6 @@
       const n = small ? 46 : 70; for (let i = 0; i < n; i++) puff(true);
     }, { once: true });
     function frame(now) {
-      if (!burst && now - t0 < 4000 && Math.random() < 0.55) puff(false);
       ctx.clearRect(0, 0, innerWidth, innerHeight);
       for (let i = parts.length - 1; i >= 0; i--) {
         const p = parts[i];
@@ -70,6 +69,22 @@
     }
     requestAnimationFrame(frame);
   } else if (ic) ic.remove();
+
+  /* ---------- logo: piscada, brilho nos óculos, tragada no charuto e baforada ---------- */
+  function decorate(el) {
+    if (!el || el.dataset.ok) return; el.dataset.ok = '1';
+    const puffs = [['70%', '74%', '0s', '-30%'], ['70%', '74%', '.25s', '40%'], ['71%', '75%', '.5s', '-80%'], ['50%', '73%', '.15s', '-120%'], ['52%', '74%', '.45s', '60%'], ['50%', '74%', '.8s', '-20%']];
+    el.insertAdjacentHTML('beforeend', '<i class="glint"></i><i class="ember"></i>' + puffs.map(([l, t, d, x]) => `<i class="puff" style="left:${l};top:${t};--d:${d};--x:${x}"></i>`).join(''));
+  }
+  function play(el) { if (!el || reduce) return; decorate(el); el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
+  window.SMK = { play };
+  play(document.getElementById('splashAnim'));
+  // no topo do site a caveira dá uma tragada de vez em quando
+  const hero = document.getElementById('heroAnim');
+  if (hero && !reduce) {
+    document.addEventListener('smk:enter', () => setTimeout(() => play(hero), 2600), { once: true });
+    setInterval(() => { if (!document.hidden && hero.getBoundingClientRect().bottom > 0) play(hero); }, 12000);
+  }
 
   /* ---------- fumaça leve no fundo (sempre subindo) ---------- */
   const bc = document.getElementById('smokeBg');
