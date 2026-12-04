@@ -787,7 +787,7 @@ function serveStatic(req, res, pathname) {
     if (err || !st.isFile()) return send(res, 404, 'Não encontrado');
     const ext = path.extname(file).toLowerCase();
     const media = ext === '.mp4' || ext === '.mp3' || ext === '.webm';
-    const cache = ext === '.html' ? 'no-cache' : media ? 'public, max-age=86400' : 'public, max-age=3600';
+    const cache = ext === '.html' || rel === '/sw.js' || ext === '.webmanifest' ? 'no-cache' : media ? 'public, max-age=86400' : 'public, max-age=3600';
     const type = MIME[ext] || 'application/octet-stream';
     // Envio em partes (Range): obrigatório para vídeo/áudio no iPhone (Safari)
     const range = req.headers.range;

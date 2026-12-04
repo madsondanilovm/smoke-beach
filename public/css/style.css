@@ -1290,3 +1290,47 @@ body.alarming .nav { box-shadow: inset 0 -3px 0 #e5262b; }
 .addr-num { grid-column: 2 / 3; }
 .checkout input, .checkout select, .checkout textarea { font-size: 16px; }
 @media (max-width: 360px) { .addr { grid-template-columns: 1fr 78px; } }
+
+/* =========================================================
+   APP: instalar no celular
+   ========================================================= */
+.nav-install { color: #1a1100 !important; background: var(--yellow); font-weight: 800 !important; }
+.app-promo { display: grid; grid-template-columns: 170px 1fr; gap: 26px; align-items: center; margin: 60px 0 10px; padding: 26px; border-radius: 26px;
+  background: radial-gradient(500px 240px at 0 0, rgba(255, 210, 63, .18), transparent 70%), linear-gradient(135deg, rgba(34, 30, 25, .92), rgba(14, 12, 10, .92));
+  border: 1px solid rgba(255, 210, 63, .3); box-shadow: 0 24px 60px -30px rgba(0, 0, 0, .9); }
+.ap-phone { width: 150px; height: 290px; margin: 0 auto; border-radius: 30px; border: 6px solid #2a2620; background: radial-gradient(circle at 50% 40%, #2a2418, #0a0908 70%);
+  display: grid; place-items: center; position: relative; box-shadow: 0 20px 40px -10px rgba(0, 0, 0, .8), inset 0 0 0 2px rgba(255, 255, 255, .06); transform: rotate(-6deg); animation: float 5s ease-in-out infinite; }
+.ap-phone::before { content: ''; position: absolute; top: 8px; width: 46px; height: 6px; border-radius: 4px; background: #1a1714; }
+.ap-phone img { width: 86px; height: 86px; border-radius: 22px; box-shadow: 0 0 0 2px rgba(255, 210, 63, .5), 0 10px 30px rgba(255, 210, 63, .25); }
+.ap-text h2 { font-size: clamp(1.8rem, 4.5vw, 2.6rem); margin: 4px 0 8px; }
+.ap-text p { color: #e6dfd3; margin: 0 0 12px; }
+.ap-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+.ap-chips span { background: rgba(255, 255, 255, .07); border: 1px solid var(--line); padding: 6px 11px; border-radius: 999px; font-size: .82rem; font-weight: 600; }
+@media (max-width: 760px) {
+  .app-promo { grid-template-columns: 1fr; text-align: center; padding: 22px 16px; margin-top: 44px; }
+  .ap-phone { width: 110px; height: 210px; border-radius: 24px; border-width: 5px; }
+  .ap-phone img { width: 66px; height: 66px; border-radius: 16px; }
+  .ap-chips { justify-content: center; }
+  .ap-text .btn { width: 100%; }
+}
+.install-bar { position: fixed; left: 10px; right: 10px; bottom: calc(var(--tab-h, 0px) + var(--safe-b, 0px) + 10px); z-index: 95; display: flex; align-items: center; gap: 10px;
+  padding: 10px 10px 10px 12px; border-radius: 18px; background: rgba(20, 17, 14, .97); border: 1px solid rgba(255, 210, 63, .45); box-shadow: 0 16px 40px rgba(0, 0, 0, .7);
+  animation: ibIn .45s cubic-bezier(.2, .8, .2, 1); max-width: 520px; margin: 0 auto; }
+@keyframes ibIn { from { transform: translateY(140%); opacity: 0; } }
+.install-bar img { width: 44px; height: 44px; border-radius: 12px; }
+.install-bar div { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.install-bar small { color: var(--muted); font-size: .78rem; }
+.ib-x { border: 0; background: rgba(255, 255, 255, .08); color: var(--text); width: 32px; height: 32px; border-radius: 50%; cursor: pointer; flex-shrink: 0; }
+body.has-ibar .player, body.has-ibar .wpp-float { opacity: 0; pointer-events: none; }
+.install-guide { padding: 20px 18px 22px; display: flex; flex-direction: column; gap: 12px; }
+.install-guide h3 { margin: 4px 0 0; font-size: 1.25rem; }
+.ig-head { display: flex; align-items: center; gap: 12px; }
+.ig-head img { width: 54px; height: 54px; border-radius: 14px; box-shadow: 0 0 0 2px rgba(255, 210, 63, .45); }
+.ig-head div { display: flex; flex-direction: column; } .ig-head small { color: var(--muted); }
+.ig-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ig-steps li { display: grid; grid-template-columns: 26px 40px 1fr; gap: 10px; align-items: center; padding: 12px; border-radius: 14px; background: rgba(255, 255, 255, .05); border: 1px solid var(--line); font-size: .95rem; line-height: 1.35; }
+.ig-n { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--yellow); color: #1a1100; font-weight: 800; font-size: .85rem; }
+.ig-ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: rgba(63, 169, 255, .15); color: #7fd0ff; font-size: 1.25rem; font-weight: 800; }
+.ig-arrow { text-align: center; font-size: 1.8rem; color: var(--yellow); animation: bounce 1s ease-in-out infinite; }
+@keyframes bounce { 50% { transform: translateY(6px); } }
+html.is-app .nav-install, html.is-app [data-install] { display: none !important; }

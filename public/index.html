@@ -58,6 +58,7 @@
       <a href="#pedidos" data-link class="nav-orders hidden" id="navOrders">📋 Pedidos <b class="nav-pend hidden" id="navPend">0</b></a>
       <a href="#admin" data-link class="nav-admin hidden" id="navAdmin">👑 Admin</a>
       <a href="#admin" data-link class="nav-team" id="navTeam">🔐 Equipe</a>
+      <a href="#" class="nav-install hidden" id="navInstall">📲 Baixar app</a>
     </nav>
     <div class="nav-actions">
       <span class="open-badge" id="openBadge">● Aberto</span>
@@ -137,6 +138,19 @@
             <div class="step"><div class="step-n">1</div><div class="step-ic">🥤</div><h3>Escolha o copão</h3><p>Navegue pelo cardápio e escolha seu drink favorito.</p></div>
             <div class="step"><div class="step-n">2</div><div class="step-ic">🧊</div><h3>Monte do seu jeito</h3><p>550 ml ou 770 ml, e o gelo de sabor que você quiser.</p></div>
             <div class="step"><div class="step-n">3</div><div class="step-ic">📲</div><h3>Envie no WhatsApp</h3><p>Seu pedido vai prontinho pro nosso WhatsApp. É só confirmar!</p></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="container">
+        <div class="app-promo hidden" id="appPromo">
+          <div class="ap-phone" aria-hidden="true"><img src="/img/icon-192.png" alt="" /></div>
+          <div class="ap-text">
+            <span class="kicker">App da Smoke</span>
+            <h2>Tenha a Smoke <em>no celular</em></h2>
+            <p>Instale grátis em segundos: abre num toque direto no cardápio, sem ocupar espaço e sem precisar de loja de apps. Funciona no Android e no iPhone.</p>
+            <div class="ap-chips"><span>⚡ Abre rápido</span><span>🥤 Pede em 1 minuto</span><span>💬 Chat da galera</span></div>
+            <button class="btn btn-yellow btn-lg" data-install>📲 Instalar o app</button>
           </div>
         </div>
       </div>
@@ -440,6 +454,7 @@
     </div>
     <div class="footer-bottom">
       <span>© <span id="year"></span> Smoke • Beba com moderação. Venda proibida para menores de 18 anos.</span>
+      <button class="btn btn-sm btn-outline" data-install>📲 Baixar o app</button>
       <a href="#admin" data-link class="admin-link" title="Acesso admin">👑</a>
     </div>
   </footer>
@@ -524,5 +539,6 @@
   <script src="/js/chat.js"></script>
   <script src="/js/admin.js"></script>
   <script src="/js/orders.js"></script>
+  <script src="/js/install.js"></script>
 </body>
 </html>

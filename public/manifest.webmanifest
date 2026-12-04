@@ -1,22 +1,31 @@
 {
+  "id": "/?app=smoke",
   "name": "Smoke • Adega & Copão",
   "short_name": "Smoke",
-  "start_url": "/",
+  "description": "Copão, destilados, cervejas e gelo de sabor no Vergel do Lago. Peça pelo app e receba em casa.",
+  "lang": "pt-BR",
+  "start_url": "/?app=1",
+  "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
   "background_color": "#0c0b0a",
   "theme_color": "#0c0b0a",
+  "categories": ["food", "shopping", "lifestyle"],
   "icons": [
-    {
-      "src": "/img/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/img/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
+    { "src": "/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/img/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "/img/app/tela-inicio.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "Início da Smoke" },
+    { "src": "/img/app/tela-cardapio.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "Cardápio com copão 550 ml ou 770 ml" },
+    { "src": "/img/app/tela-pedido.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "Monte o copão e peça pelo WhatsApp" }
+  ],
+  "shortcuts": [
+    { "name": "Cardápio", "short_name": "Cardápio", "url": "/#cardapio", "icons": [{ "src": "/img/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Bate-papo", "short_name": "Chat", "url": "/#chat", "icons": [{ "src": "/img/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Pedidos da equipe", "short_name": "Pedidos", "url": "/#pedidos", "icons": [{ "src": "/img/icon-192.png", "sizes": "192x192" }] }
   ]
 }
