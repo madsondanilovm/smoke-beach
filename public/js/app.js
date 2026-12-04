@@ -419,11 +419,30 @@
   $('#drawerBg').addEventListener('click', closeDrawer);
   $('#cartItems').addEventListener('click', (e) => { if (e.target.closest('#goMenu')) closeDrawer(); });
 
+  /* ---------- localização fixa (GPS) do cliente para a entrega ---------- */
+  let geo = null;
+  function getLoc(timeout = 10000) {
+    return new Promise((resolve) => {
+      if (!navigator.geolocation) return resolve(null);
+      navigator.geolocation.getCurrentPosition(
+        (p) => { geo = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }; updLoc(); resolve(geo); },
+        () => { updLoc(true); resolve(null); },
+        { enableHighAccuracy: true, timeout, maximumAge: 60000 });
+    });
+  }
+  function updLoc(fail) {
+    const b = $('#coLoc'), t = $('#coLocTxt');
+    b.classList.toggle('ok', !!geo);
+    t.textContent = geo ? `✅ Localização pega (precisão de ~${Math.round(geo.acc)} m)` : fail ? '⚠️ Não deu pra pegar. Libere a localização do navegador e toque de novo.' : 'Ajuda o entregador a chegar certinho';
+  }
+  $('#coLoc').addEventListener('click', () => { $('#coLocTxt').textContent = '⏳ Pegando sua localização…'; getLoc(); });
+
   $('#modeSeg').addEventListener('click', (e) => {
     const b = e.target.closest('[data-mode]'); if (!b) return;
     mode = b.dataset.mode;
     $$('#modeSeg button').forEach((x) => x.classList.toggle('active', x === b));
     $('#coAddress').classList.toggle('hidden', mode !== 'entrega');
+    $('#coLoc').classList.toggle('hidden', mode !== 'entrega');
     renderCart();
   });
   $('#coPay').addEventListener('change', (e) => $('#coChange').classList.toggle('hidden', e.target.value !== 'Dinheiro'));
@@ -451,8 +470,10 @@
     const win = window.open('about:blank', '_blank');
     const btn = $('#sendOrder'); btn.disabled = true; btn.textContent = 'Enviando...';
     let order;
+    // entrega: tenta pegar a localização fixa do cliente (se ele ainda não mandou)
+    if (mode === 'entrega' && !geo) { btn.textContent = '📍 Pegando localização…'; await getLoc(8000); }
     try {
-      const r = await SB.api('/api/orders', { method: 'POST', body: { name, phone, mode, address, payment, change, note, items: lines.map((l) => ({ productId: l.productId, flavorId: l.flavorId, opts: l.opts || [], qty: l.qty, note: l.note })) } });
+      const r = await SB.api('/api/orders', { method: 'POST', body: { ...(mode === 'entrega' && geo ? { lat: geo.lat, lng: geo.lng, acc: geo.acc } : {}), name, phone, mode, address, payment, change, note, items: lines.map((l) => ({ productId: l.productId, flavorId: l.flavorId, opts: l.opts || [], qty: l.qty, note: l.note })) } });
       order = r.order;
     } catch (e2) {
       if (win) win.close();
@@ -474,6 +495,7 @@
       `👤 Nome: ${order.customer}`,
       order.phone ? `📱 WhatsApp: ${order.phone}` : null,
       order.mode === 'entrega' ? `🛵 Entrega em: ${order.address}` : '🏪 Vou retirar na loja',
+      order.mode === 'entrega' && order.loc ? `📍 Localização: https://maps.google.com/?q=${order.loc.lat},${order.loc.lng}` : null,
       `💳 Pagamento: ${order.payment}${order.payment === 'Dinheiro' && order.change ? ` (troco p/ ${order.change})` : ''}`,
       order.note ? `📝 Obs: ${order.note}` : null,
       '',

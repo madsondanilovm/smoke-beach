@@ -248,7 +248,7 @@ setInterval(() => { const o = openState().open; if (lastOpen !== null && o !== l
 function publicStore() {
   const st = openState();
   return {
-    settings: Object.assign({}, db.settings, { isOpen: st.open, openText: st.text, openAuto: st.auto, override: undefined }),
+    settings: Object.assign({}, db.settings, { isOpen: st.open, openText: st.text, openAuto: st.auto, override: undefined, couriers: undefined }), // números dos entregadores não ficam públicos
     categories: db.categories,
     products: db.products,
     flavors: db.flavors
@@ -304,12 +304,12 @@ function cleanFlavor(input, base = {}) {
 
 const SETTINGS_FIELDS = {
   storeName: 60, slogan: 120, whatsapp: 20, phoneDisplay: 30, address: 200, neighborhood: 80, city: 80,
-  mapsQuery: 200, hours: 300, instagram: 60, about: 2000, deliveryNote: 200, announcement: 200
+  mapsQuery: 200, hours: 300, instagram: 60, about: 2000, deliveryNote: 200, announcement: 200, couriers: 600
 };
 function cleanSettings(input) {
   const s = Object.assign({}, db.settings);
   for (const [k, max] of Object.entries(SETTINGS_FIELDS)) {
-    if (k in input) s[k] = k === 'about' || k === 'hours' ? strMulti(input[k], max) : str(input[k], max);
+    if (k in input) s[k] = k === 'about' || k === 'hours' || k === 'couriers' ? strMulti(input[k], max) : str(input[k], max);
   }
   if ('whatsapp' in input) s.whatsapp = String(input.whatsapp).replace(/\D/g, '').slice(0, 15);
   if ('instagram' in input) s.instagram = str(input.instagram, 60).replace(/^@/, '');
@@ -736,6 +736,8 @@ function createOrder(req, body) {
     at: now(),
     customer: str(body.name, 60),
     phone: String(body.phone || '').replace(/\D/g, '').slice(0, 13),
+    // localização fixa (GPS) que o celular do cliente mandou ao fechar o pedido
+    loc: (() => { const la = Number(body.lat), lo = Number(body.lng); return Number.isFinite(la) && Number.isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180 && (la || lo) ? { lat: Math.round(la * 1e6) / 1e6, lng: Math.round(lo * 1e6) / 1e6, acc: Math.round(int(body.acc, 0)) } : null; })(),
     status: 'novo',
     mode: delivery ? 'entrega' : 'retirada',
     address: delivery ? str(body.address, 200) : '',
@@ -873,7 +875,7 @@ async function handleApi(req, res, url) {
 
     /* --- pedidos dos clientes: admin e funcionário --- */
     if (resource === 'orders' && m === 'GET') {
-      return send(res, 200, { orders: db.orders.slice(0, url.searchParams.get('all') ? 3000 : 150), pending: db.orders.filter((o) => o.status === 'novo').length });
+      return send(res, 200, { orders: db.orders.slice(0, url.searchParams.get('all') ? 3000 : 150), pending: db.orders.filter((o) => o.status === 'novo').length, couriers: db.settings.couriers || '' });
     }
     if (resource === 'orders' && m === 'POST' && id) {
       const b = await readBody(req);
@@ -987,7 +989,7 @@ async function handleApi(req, res, url) {
 
     if (resource === 'settings' && m === 'PUT') {
       db.settings = cleanSettings(await readBody(req)); save(); broadcastStore();
-      return send(res, 200, { settings: publicStore().settings });
+      return send(res, 200, { settings: Object.assign(publicStore().settings, { couriers: db.settings.couriers || '' }) });
     }
 
     if (resource === 'orders') {

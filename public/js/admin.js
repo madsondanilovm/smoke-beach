@@ -447,7 +447,8 @@
   /* ---------- Configurações da loja ---------- */
   async function saveSettings(patch) {
     const r = await SB.api('/api/admin/settings', { method: 'PUT', body: patch });
-    SB.store.settings = r.settings;
+    if ('couriers' in r.settings) SB.couriers = r.settings.couriers;
+    SB.store.settings = Object.assign({}, r.settings, { couriers: undefined });
     SB.renderAll();
   }
   function renderSettings() {
@@ -473,6 +474,7 @@
       ${f('deliveryFee', 'Taxa de entrega (R$)', { type: 'number', hint: '0 = “a combinar”' })}
       ${f('minOrder', 'Pedido mínimo (R$)', { type: 'number', hint: '0 = sem mínimo' })}
       ${f('deliveryNote', 'Observação da entrega', { full: true })}
+      <label class="full">🛵 Entregadores<span class="hint">Um por linha: Nome - WhatsApp com DDD (ex.: Juninho - 82 99999-1111). Aparecem no botão "Enviar para o entregador" da tela de pedidos. Não ficam visíveis pros clientes.</span><textarea name="couriers" rows="3" placeholder="Fulano - 82 99999-1111">${esc(SB.couriers || '')}</textarea></label>
       ${f('hours', 'Horário de funcionamento', { area: true, full: true, rows: 3 })}
       ${f('about', 'Texto do “Sobre nós”', { area: true, full: true, rows: 7, hint: 'Deixe uma linha em branco para separar parágrafos.' })}
       <label class="check full"><input type="checkbox" name="hoursAuto" ${s.hoursAuto !== false ? 'checked' : ''} /> Abrir e fechar sozinha pelo horário (seg–qui 16h às 02h • sex–dom 16h às 03h30)</label>

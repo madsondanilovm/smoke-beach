@@ -10,6 +10,8 @@
 
   let orders = [], filter = 'novo', timer = null, lastIds = null, busy = false;
   const ANDAMENTO = ['aceito', 'saiu p/ entrega', 'pronto p/ retirada'];
+  const paraEntregar = (o) => o.mode === 'entrega' && (o.status === 'aceito' || o.status === 'saiu p/ entrega');
+  const mapsUrl = (o) => o.loc ? `https://maps.google.com/?q=${o.loc.lat},${o.loc.lng}` : '';
   const ST = { novo: '🔔 Novo', aceito: '🍹 Aceito', 'saiu p/ entrega': '🛵 Saiu p/ entrega', 'pronto p/ retirada': '🏪 Pronto p/ retirada', 'concluído': '✅ Concluído', recusado: '❌ Recusado' };
   const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'agora' : m < 60 ? `há ${m} min` : new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); };
   const wa = (phone, text) => 'https://wa.me/' + (String(phone).length <= 11 ? '55' : '') + phone + '?text=' + encodeURIComponent(text);
@@ -64,6 +66,7 @@
     try {
       const r = await SB.api('/api/admin/orders');
       orders = r.orders || [];
+      SB.couriers = r.couriers || '';
       const novos = orders.filter((o) => o.status === 'novo');
       const ids = novos.map((o) => o.id);
       if (lastIds && ids.some((id) => !lastIds.includes(id))) SB.toast(`🔔 Pedido novo! #${ids.filter((id) => !lastIds.includes(id)).join(', #')}`, 'ok');
@@ -85,6 +88,7 @@
     $('#cNovo').textContent = orders.filter((o) => o.status === 'novo').length;
     $('#cAnd').textContent = orders.filter((o) => ANDAMENTO.includes(o.status)).length;
     $('#cFeito').textContent = orders.filter((o) => o.status === 'concluído').length;
+    $('#cEnt').textContent = orders.filter(paraEntregar).length;
   }
   function itemsHtml(o) {
     return o.items.map((i) => `<li><b>${i.qty}x</b> ${esc(i.name)}${(i.options || []).length ? ` <span class="op-opt">${i.options.map((x) => esc(x.label)).join(' • ')}</span>` : ''}${i.flavor ? ` <span class="op-opt">🧊 ${esc(i.flavor)}</span>` : ''}${i.note ? `<br><small>📝 ${esc(i.note)}</small>` : ''}<em>${BRL(i.unit * i.qty)}</em></li>`).join('');
@@ -105,18 +109,20 @@
         <div class="op-top"><b>#${esc(o.id)}</b><span class="op-st">${ST[s] || esc(s)}</span><small>${ago(o.at)}</small></div>
         <div class="op-cust"><b>👤 ${esc(o.customer)}</b>${o.phone ? ` • <a href="${esc(wa(o.phone, msg))}" target="_blank" rel="noopener">📱 ${esc(o.phone)}</a>` : ''}</div>
         <div class="op-mode ${ent ? 'ent' : 'ret'}">${ent ? '🛵 ENTREGA — ' + esc(o.address) : '🏪 RETIRADA NA LOJA'}</div>
+        ${ent ? (o.loc ? `<a class="op-loc" href="${esc(mapsUrl(o))}" target="_blank" rel="noopener">📍 Ver localização fixa no mapa <small>(precisão ~${o.loc.acc || '?'} m)</small></a>` : '<small class="muted">📍 Cliente não enviou a localização</small>') : ''}
         <ul class="op-items">${itemsHtml(o)}</ul>
         ${o.note ? `<div class="op-note">📝 ${esc(o.note)}</div>` : ''}
         <div class="op-total"><span>💳 ${esc(o.payment)}${o.change ? ` (troco p/ ${esc(o.change)})` : ''}</span><b>${BRL(o.total)}</b></div>
         ${o.acceptedBy ? `<small class="muted">Aceito por ${esc(o.acceptedBy)}${o.updatedBy && o.updatedBy !== o.acceptedBy ? ` • atualizado por ${esc(o.updatedBy)}` : ''}</small>` : ''}
         ${o.refusedBy ? `<small class="muted">Recusado por ${esc(o.refusedBy)}${o.refuseReason ? ' — ' + esc(o.refuseReason) : ''}</small>` : ''}
         ${btns ? `<div class="op-btns">${btns}</div>` : ''}
+        ${paraEntregar(o) ? '<button class="btn btn-courier" data-act="entregador">🛵 ENVIAR DADOS DO CLIENTE PARA O ENTREGADOR</button>' : ''}
       </article>`;
   }
   function render() {
     counts();
-    const list = orders.filter((o) => filter === 'novo' ? o.status === 'novo' : filter === 'andamento' ? ANDAMENTO.includes(o.status) : filter === 'feitos' ? o.status === 'concluído' : o.status === 'recusado');
-    const empty = { novo: '🙌 Nenhum pedido esperando. Assim que chegar, o alarme toca.', andamento: 'Nenhum pedido em andamento.', feitos: 'Nenhum pedido concluído ainda.', recusado: 'Nenhum pedido recusado.' }[filter];
+    const list = orders.filter((o) => filter === 'novo' ? o.status === 'novo' : filter === 'andamento' ? ANDAMENTO.includes(o.status) : filter === 'feitos' ? o.status === 'concluído' : filter === 'entregador' ? paraEntregar(o) : o.status === 'recusado');
+    const empty = { novo: '🙌 Nenhum pedido esperando. Assim que chegar, o alarme toca.', andamento: 'Nenhum pedido em andamento.', feitos: 'Nenhum pedido concluído ainda.', entregador: '🛵 Nenhuma entrega para mandar agora. Pedidos de entrega aceitos aparecem aqui.', recusado: 'Nenhum pedido recusado.' }[filter];
     $('#opList').innerHTML = list.length ? list.map(card).join('') : `<div class="empty">${empty}</div>`;
   }
   $('#opTabs').addEventListener('click', (e) => {
@@ -125,14 +131,63 @@
   });
 
   /* ---------- ações ---------- */
-  async function act(id, action) {
+  /* ---------- enviar os dados do cliente para o entregador (pelo WhatsApp da Smoke) ---------- */
+  function courierText(o) {
+    return [
+      `🛵 *ENTREGA — SMOKE*`,
+      `Pedido: *#${o.id}*`,
+      '',
+      `👤 *Cliente:* ${o.customer}`,
+      o.phone ? `📱 *WhatsApp do cliente:* ${o.phone}` : null,
+      '',
+      `🧾 *Pedido:*`,
+      ...o.items.map((i) => `▪️ ${i.qty}x ${i.name}${(i.options || []).length ? ' (' + i.options.map((x) => x.label).join(' • ') + ')' : ''}${i.flavor ? ' • ' + (/^gelo/i.test(i.flavor) ? i.flavor : 'gelo ' + i.flavor) : ''}${i.note ? ' — obs: ' + i.note : ''}`),
+      '',
+      `📝 *Observação:* ${o.note || 'nenhuma'}`,
+      `💳 *Pagamento:* ${o.payment}${o.change ? ` (levar troco para ${o.change})` : ''}`,
+      `💰 *Total a receber:* ${BRL(o.total)}`,
+      '',
+      `🏠 *Endereço:* ${o.address}`,
+      o.loc ? `📍 *Localização fixa:* ${mapsUrl(o)}` : '📍 Localização: o cliente não enviou (use o endereço)'
+    ].filter((x) => x !== null).join('\n');
+  }
+  function parseCouriers() {
+    return String(SB.couriers || '').split(/\n+/).map((l) => { const m = l.match(/^(.*?)[\s:–-]*([+\d][\d\s().-]{7,})\s*$/); if (!m) return null; const n = m[2].replace(/\D/g, ''); return n.length >= 10 ? { name: m[1].trim() || 'Entregador', phone: n.length <= 11 ? '55' + n : n } : null; }).filter(Boolean);
+  }
+  function openCourier(o) {
+    const text = courierText(o), list = parseCouriers();
+    const link = (phone) => 'https://wa.me/' + phone + '?text=' + encodeURIComponent(text);
+    SB.openModal(`
+      <div class="modal-body courier-box">
+        <h3>🛵 Enviar para o entregador</h3>
+        <p class="muted small">Abre o WhatsApp da Smoke com tudo pronto: cliente, pedido, observação, pagamento, endereço e localização.</p>
+        <pre class="courier-prev">${esc(text)}</pre>
+        ${list.length ? list.map((c) => `<a class="btn btn-wpp btn-block" href="${esc(link(c.phone))}" target="_blank" rel="noopener" data-sent>📲 Enviar para ${esc(c.name)}</a>`).join('') : '<p class="muted small">Nenhum entregador cadastrado ainda (os admins cadastram em 👑 Admin → 🏪 Loja).</p>'}
+        <div class="courier-other"><input id="cxNum" inputmode="tel" placeholder="Outro número com DDD" /><button class="btn btn-yellow" id="cxGo">Enviar</button></div>
+        <a class="btn btn-ghost btn-block" href="${esc('https://wa.me/?text=' + encodeURIComponent(text))}" target="_blank" rel="noopener" data-sent>Escolher o contato no WhatsApp</a>
+        <button class="btn btn-ghost btn-block" data-copy>📋 Copiar mensagem</button>
+        <button class="btn btn-ghost btn-block" data-close>Fechar</button>
+      </div>`, (m) => {
+      $('#cxGo', m).addEventListener('click', () => {
+        let n = $('#cxNum', m).value.replace(/\D/g, ''); if (n.length < 10) { SB.toast('Digite o número com DDD', 'bad'); return; }
+        if (n.length <= 11) n = '55' + n; window.open(link(n), '_blank'); sent();
+      });
+      m.querySelector('[data-copy]').addEventListener('click', async () => { try { await navigator.clipboard.writeText(text); SB.toast('Mensagem copiada ✅', 'ok'); } catch { prompt('Copie a mensagem:', text); } });
+      $$('[data-sent]', m).forEach((a) => a.addEventListener('click', sent));
+      // ao mandar pro entregador, o pedido passa a "saiu p/ entrega"
+      function sent() { if (o.status === 'aceito') setTimeout(() => act(o.id, 'saiu', true), 400); SB.closeModal(); }
+    });
+  }
+
+  async function act(id, action, quiet) {
     const o = orders.find((x) => x.id === id); if (!o) return;
+    if (action === 'entregador') return openCourier(o);
     let reason;
     if (action === 'recusar') { reason = prompt(`Recusar o pedido #${id}? Diga o motivo (o cliente vai ver):`, 'Produto em falta'); if (reason === null) return; }
     try {
       const r = await SB.api('/api/admin/orders/' + id, { method: 'POST', body: { action, reason } });
       const i = orders.findIndex((x) => x.id === id); if (i >= 0) orders[i] = r.order;
-      SB.toast({ aceitar: '✅ Pedido aceito! Estoque atualizado.', recusar: 'Pedido recusado', saiu: '🛵 Saiu para entrega', pronto: '🏪 Pronto para retirada', concluir: '✅ Pedido concluído' }[action], 'ok');
+      if (!quiet) SB.toast({ aceitar: '✅ Pedido aceito! Estoque atualizado.', recusar: 'Pedido recusado', saiu: '🛵 Saiu para entrega', pronto: '🏪 Pronto para retirada', concluir: '✅ Pedido concluído' }[action], 'ok');
       lastIds = orders.filter((x) => x.status === 'novo').map((x) => x.id);
       render(); alarm(orders.filter((x) => x.status === 'novo'));
       // avisa o cliente pelo WhatsApp (abre a conversa pronta)
