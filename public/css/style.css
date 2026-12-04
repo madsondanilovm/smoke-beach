@@ -1500,3 +1500,10 @@ body:has(.drawer.open) .install-bar, body:has(.modal-bg:not(.hidden)) .install-b
   .admin-top-actions > * { flex: 1 1 auto; justify-content: center; min-height: 40px; }
   .admin-tabs, .adm-tabs { scroll-snap-type: x proximity; }
 }
+
+/* música do YouTube: player oficial pequeno, em cima do botão de play */
+.yt-box { position: absolute; left: 0; bottom: calc(100% + 8px); width: 160px; height: 90px; border-radius: 12px; overflow: hidden; background: #000;
+  border: 1px solid rgba(255, 210, 63, .45); box-shadow: 0 12px 26px -8px rgba(0, 0, 0, .8); }
+.yt-box.hidden { display: none; }
+.yt-box iframe { width: 100%; height: 100%; display: block; border: 0; }
+@media (max-width: 760px) { .yt-box { width: 128px; height: 72px; border-radius: 10px; } }

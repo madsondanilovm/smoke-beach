@@ -1,5 +1,5 @@
 /* =========================================================
-   SMOKE RADIO — música eletrônica gerada ao vivo
+   SMOKE RADIO — faixa de entrada pelo YouTube + reggae e eletrônica gerados ao vivo
    (Web Audio API: bateria, baixo, pads e lead sintetizados;
     nada de arquivo de áudio, nada de direito autoral)
    ========================================================= */
@@ -7,6 +7,8 @@
   'use strict';
 
   const STATIONS = [
+    // música de entrada: "Deep by Nature" (LATP Audio), tocada pelo player oficial do YouTube a partir de 0:28
+    { name: '🎵 Deep by Nature • LATP Audio', yt: 'XiyE12piNzs', start: 28 },
     // reggae na entrada: one drop (bumbo + aro no 3º tempo), guitarra no contratempo, órgão "bubble" e baixo redondo
     // reggae raiz (pegada clássica jamaicana, anos 70): one drop lento, menor, melódica e metais
     { name: '🦁 Roots Reggae', style: 'reggae', bpm: 72, seed: 7, scale: [0, 3, 5, 7, 10], root: 57, horns: true,
@@ -300,10 +302,53 @@
     audioEl.play().catch(() => {});
   }
 
+  /* ---------- faixa do YouTube (player oficial, pequeno e visível no canto) ---------- */
+  let yt = null, ytReady = false, ytWant = false, ytApi = null;
+  const ytBox = document.createElement('div');
+  ytBox.className = 'yt-box hidden'; ytBox.innerHTML = '<div id="ytPlayer"></div>';
+  function loadYT() {
+    if (ytApi) return ytApi;
+    ytApi = new Promise((resolve) => {
+      if (window.YT && window.YT.Player) return resolve();
+      const prev = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => { if (prev) try { prev(); } catch {} resolve(); };
+      const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; sc.async = true;
+      document.head.appendChild(sc);
+    });
+    return ytApi;
+  }
+  function makeYT(st) {
+    if (yt) return;
+    yt = new window.YT.Player('ytPlayer', {
+      width: 160, height: 90, videoId: st.yt,
+      playerVars: { start: st.start || 0, playsinline: 1, controls: 0, modestbranding: 1, rel: 0, disablekb: 1, fs: 0, iv_load_policy: 3 },
+      events: {
+        onReady: () => { ytReady = true; yt.setVolume(Math.round(vol * 100)); if (ytWant) { yt.seekTo(st.start || 0, true); yt.playVideo(); } },
+        onStateChange: (e) => {
+          const S = window.YT.PlayerState;
+          if (e.data === S.ENDED) { yt.seekTo(STATIONS[stationIdx].start || 0, true); yt.playVideo(); } // repete a música
+          if (e.data === S.PLAYING) { ui.player.classList.remove('attn'); }
+        }
+      }
+    });
+  }
+  function startYT(st) {
+    ytWant = true;
+    ytBox.classList.remove('hidden');
+    if (yt && ytReady) {
+      const cur = yt.getCurrentTime ? yt.getCurrentTime() : 0;
+      if (!cur || cur < (st.start || 0)) yt.seekTo(st.start || 0, true);
+      yt.setVolume(Math.round(vol * 100)); yt.playVideo();
+    } else loadYT().then(() => makeYT(st));
+  }
+  function stopYT(hide) { ytWant = false; if (yt && ytReady) yt.pauseVideo(); if (hide) ytBox.classList.add('hidden'); }
+
   function startLoop() {
     const st0 = STATIONS[stationIdx];
     clearInterval(timer);
     ui.track.textContent = st0.name;
+    if (st0.yt) { stopFile(); startYT(st0); return; }
+    stopYT(true);
     if (st0.file) { startFile(st0); return; }
     stopFile();
     step = st0.energy ? 16 * 2 : 0;
@@ -334,6 +379,7 @@
   function pause() {
     playing = false;
     if (ctx) master.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
+    stopYT(false);
     setTimeout(() => { if (!playing) { clearInterval(timer); stopFile(); if (ctx) ctx.suspend(); } }, 400);
     ui.play.textContent = '▶';
     ui.play.setAttribute('aria-label', 'Tocar música');
@@ -383,6 +429,9 @@
     min: document.getElementById('plMin')
   };
   stationIdx = Math.min(STATIONS.length - 1, 0);
+  ui.player.appendChild(ytBox);
+  // deixa o player do YouTube pronto logo depois da abertura, pra música entrar no 1º toque
+  document.addEventListener('smk:enter', () => setTimeout(() => { if (STATIONS[stationIdx].yt && (!window.SB || !SB.store || !SB.store.settings || SB.store.settings.musicOn !== false)) loadYT().then(() => makeYT(STATIONS[stationIdx])); }, 300), { once: true });
   vol = Number(localStorage.getItem('sb_vol') || 35) / 100;
   ui.vol.value = Math.round(vol * 100);
   if (localStorage.getItem('sb_player_min') === '1') ui.player.classList.add('min');
@@ -393,6 +442,7 @@
     vol = ui.vol.value / 100;
     localStorage.setItem('sb_vol', ui.vol.value);
     if (ctx && playing) master.gain.setTargetAtTime(vol * 0.8, ctx.currentTime, 0.05);
+    if (yt && ytReady) yt.setVolume(Math.round(vol * 100));
   });
   ui.min.addEventListener('click', (e) => {
     e.stopPropagation();
