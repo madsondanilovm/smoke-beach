@@ -1227,3 +1227,18 @@ body.alarming .nav { box-shadow: inset 0 -3px 0 #e5262b; }
 .bar-row { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) auto; }
 .kpi { min-width: 0; } .kpi b { overflow-wrap: anywhere; }
 @media (max-width: 760px) { .kpis.mini { grid-template-columns: 1fr 1fr; } .kpis.mini .kpi:last-child { grid-column: 1 / -1; } .dash-grid .adm-card { padding: 14px; } }
+
+/* bate-papo fixo na tela do celular: não desce quando o teclado abre (Android e iPhone) */
+@media (max-width: 760px) {
+  html:has(body.v-chat), body.v-chat { overflow: hidden; overscroll-behavior: none; }
+  body.v-chat { padding-bottom: 0; }
+  body.v-chat .chat-page { position: fixed; left: 0; right: 0; z-index: 40; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    top: calc(var(--vv-top, 0px) + var(--nav-h)); height: calc(var(--app-h, 100dvh) - var(--nav-h) - var(--tab-h) - var(--safe-b)); }
+  body.v-chat .chat-room { height: 100%; }
+  /* teclado aberto: o chat ocupa toda a parte visível, com o cabeçalho do chat no topo e o campo logo acima do teclado */
+  body.v-chat.kb-open .chat-page { top: var(--vv-top, 0px); height: var(--app-h, 100dvh); z-index: 80; }
+  body.v-chat.kb-open .chat-room { height: 100%; }
+  body.v-chat.kb-open .chat-head { padding-top: max(8px, env(safe-area-inset-top)); }
+  body.v-chat .footer, body.v-chat .ticker { display: none; }
+}
+@media (max-width: 760px) { body.v-chat #view-chat { transform: none !important; animation: none !important; filter: none !important; } }

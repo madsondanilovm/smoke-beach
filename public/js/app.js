@@ -563,12 +563,18 @@
     const set = () => {
       const h = vv ? vv.height : window.innerHeight;
       document.documentElement.style.setProperty('--app-h', h + 'px');
+      // iPhone: com o teclado aberto a parte visível "anda" pra baixo; o chat acompanha
+      document.documentElement.style.setProperty('--vv-top', (vv ? Math.max(0, vv.offsetTop) : 0) + 'px');
       const focused = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
       if (!focused) base = Math.max(base, window.innerHeight);
       document.body.classList.toggle('kb-open', !!(focused && h < base * 0.78));
-      if (vv && document.body.classList.contains('v-chat')) window.scrollTo(0, 0);
+      if (document.body.classList.contains('v-chat')) {
+        if (window.scrollY) window.scrollTo(0, 0);
+        const box = document.getElementById('chatMsgs'); if (box && focused) box.scrollTop = box.scrollHeight; // última mensagem sempre à vista
+      }
     };
     (vv || window).addEventListener('resize', set);
+    if (vv) vv.addEventListener('scroll', set);
     window.addEventListener('orientationchange', () => { base = 0; setTimeout(set, 300); });
     document.addEventListener('focusin', () => setTimeout(set, 250));
     document.addEventListener('focusout', () => setTimeout(set, 250));

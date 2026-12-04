@@ -20,6 +20,32 @@
   });
   $('#logoutBtn').addEventListener('click', () => { SB.setAdmin(''); SB.toast('Você saiu da conta da equipe'); });
 
+  /* ---------- trocar a própria senha (admins e funcionário) ---------- */
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-pw]') || !SB.isTeam) return;
+    SB.openModal(`
+      <form class="modal-body" id="pwForm" style="display:flex;flex-direction:column;gap:10px;padding:22px 20px">
+        <h3 style="margin:0">🔑 Trocar senha</h3>
+        <p class="muted small" style="margin:0">Login: <b>${esc((SB.team && SB.team.user) || '')}</b></p>
+        <input type="password" id="pwCur" placeholder="Senha atual" autocomplete="current-password" required />
+        <input type="password" id="pwNew" placeholder="Senha nova (mínimo 6)" autocomplete="new-password" minlength="6" required />
+        <input type="password" id="pwNew2" placeholder="Repita a senha nova" autocomplete="new-password" minlength="6" required />
+        <p class="err" id="pwErr"></p>
+        <button class="btn btn-yellow btn-block" type="submit">Salvar senha nova</button>
+        <button class="btn btn-ghost btn-block" type="button" data-close>Cancelar</button>
+      </form>`, (m) => {
+      $('#pwForm', m).addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const cur = $('#pwCur', m).value, nw = $('#pwNew', m).value;
+        if (nw !== $('#pwNew2', m).value) { $('#pwErr', m).textContent = 'As duas senhas novas não são iguais.'; return; }
+        try {
+          const r = await SB.api('/api/admin/password', { method: 'POST', body: { current: cur, next: nw } });
+          SB.setAdmin(r.token, SB.team); SB.closeModal(); SB.toast('🔑 Senha trocada! Use a nova no próximo login.', 'ok');
+        } catch (err) { $('#pwErr', m).textContent = err.message; }
+      });
+    });
+  });
+
   function showPanel() {
     $('#adminLogin').classList.toggle('hidden', SB.isTeam);
     $('#adminPanel').classList.toggle('hidden', !SB.isAdmin);
