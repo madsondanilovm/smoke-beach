@@ -1557,3 +1557,6 @@ body:has(.drawer.open) .install-bar, body:has(.modal-bg:not(.hidden)) .install-b
   .sm-bubble { max-width: 150px; font-size: 12px; padding: 7px 10px; }
   body.has-ibar .smk-masc { bottom: calc(var(--tab-h, 64px) + var(--safe-b, 0px) + 140px); }
 }
+.md-credit { white-space: nowrap; }
+.md-credit a { color: var(--yellow); font-weight: 700; text-decoration: none; border-bottom: 1px dashed currentColor; }
+.md-credit a:hover { filter: brightness(1.2); border-bottom-style: solid; }
