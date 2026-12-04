@@ -56,6 +56,7 @@ function normalizeDb(d) {
     d.categories = seed.categories; d.products = seed.products; d.flavors = seed.flavors; d.orders = [];
     d.brand = 'smoke-v1';
   }
+  if (d.settings.instagram === 'smokeheadshopp') d.settings.instagram = 'adegassmoke';
   if (!Array.isArray(d.categories)) d.categories = seed.categories;
   if (!Array.isArray(d.products)) d.products = seed.products;
   if (!Array.isArray(d.flavors)) d.flavors = seed.flavors;

@@ -568,7 +568,7 @@
     const A = $('#bgA'), B = $('#bgB'), flash = $('#bgFlash');
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-    const pics = [8, 5, 3, 2, 7, 6, 4, 9].map((n) => `/img/fotos/foto-${n}.webp`);
+    const pics = [8, 10, 5, 3, 2, 7, 6, 4, 9].map((n) => `/img/fotos/foto-${n}.webp`);
     let k = 0;
     const set = (o) => { B.style.opacity = o; };
     const load = (src) => new Promise((r) => { const im = new Image(); im.onload = im.onerror = () => r(); im.src = src; });
