@@ -100,10 +100,10 @@
       : ANDAMENTO.includes(s)
         ? `${s === 'aceito' ? (ent ? '<button class="btn btn-yellow" data-act="saiu">🛵 Saiu p/ entrega</button>' : '<button class="btn btn-yellow" data-act="pronto">🏪 Pronto p/ retirada</button>') : ''}<button class="btn btn-wpp" data-act="concluir">✅ Concluir</button>${s === 'aceito' ? '<button class="btn btn-ghost btn-sm" data-act="recusar">Recusar</button>' : ''}`
         : '';
-    const msg = s === 'novo' || s === 'aceito' ? `Olá ${first(o.customer)}! Aqui é da Smoke 💨 Seu pedido #${o.id} foi aceito e já está sendo preparado!`
-      : s === 'saiu p/ entrega' ? `Olá ${first(o.customer)}! Seu pedido #${o.id} da Smoke saiu para entrega 🛵`
-        : s === 'pronto p/ retirada' ? `Olá ${first(o.customer)}! Seu pedido #${o.id} está pronto pra retirar na Smoke 💨`
-          : `Olá ${first(o.customer)}! Aqui é da Smoke 💨 Sobre o seu pedido #${o.id}:`;
+    const msg = s === 'novo' || s === 'aceito' ? `Olá, ${first(o.customer)}! Aqui é da Smoke! 💨 Seu pedido #${o.id} foi aceito e já está sendo preparado!`
+      : s === 'saiu p/ entrega' ? `Olá, ${first(o.customer)}! Seu pedido #${o.id} da Smoke saiu para entrega 🛵`
+        : s === 'pronto p/ retirada' ? `Olá, ${first(o.customer)}! Seu pedido #${o.id} está pronto para retirar na Smoke 💨`
+          : `Olá, ${first(o.customer)}! Aqui é da Smoke! 💨 Sobre o seu pedido #${o.id}:`;
     return `
       <article class="op-card st-${esc(s.replace(/[^a-z]/g, ''))}" data-id="${esc(o.id)}">
         <div class="op-top"><b>#${esc(o.id)}</b><span class="op-st">${ST[s] || esc(s)}</span><small>${ago(o.at)}</small></div>
@@ -193,8 +193,8 @@
       // avisa o cliente pelo WhatsApp (abre a conversa pronta)
       if (r.order.phone && (action === 'aceitar' || action === 'recusar')) {
         const text = action === 'aceitar'
-          ? `Olá ${first(r.order.customer)}! Aqui é da Smoke 💨 Seu pedido #${id} foi ACEITO e já está sendo preparado! Total: ${BRL(r.order.total)}.`
-          : `Olá ${first(r.order.customer)}! Aqui é da Smoke. Infelizmente não conseguimos aceitar o seu pedido #${id}${reason ? ` (${reason})` : ''}. Desculpe! 🙏`;
+          ? `Olá, ${first(r.order.customer)}! Aqui é da Smoke! 💨 Seu pedido #${id} foi ACEITO e já está sendo preparado! Total: ${BRL(r.order.total)}.`
+          : `Olá, ${first(r.order.customer)}! Aqui é da Smoke. Infelizmente não conseguimos aceitar o seu pedido #${id}${reason ? ` (${reason})` : ''}. Desculpe! 🙏`;
         SB.openModal(`<div class="modal-body" style="text-align:center;padding:26px 20px">
           <div style="font-size:2.6rem">${action === 'aceitar' ? '✅' : '❌'}</div>
           <h3 style="margin:8px 0">Pedido #${esc(id)} ${action === 'aceitar' ? 'aceito' : 'recusado'}</h3>

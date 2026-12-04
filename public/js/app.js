@@ -447,20 +447,25 @@
   });
   $('#coPay').addEventListener('change', (e) => $('#coChange').classList.toggle('hidden', e.target.value !== 'Dinheiro'));
   // lembra o nome/endereço do cliente
-  ['coName', 'coPhone', 'coAddress'].forEach((id) => {
+  ['coName', 'coPhone', 'coStreet', 'coNum', 'coBairro', 'coRef'].forEach((id) => {
     const el = $('#' + id); el.value = localStorage.getItem('sb_' + id) || '';
     el.addEventListener('change', () => localStorage.setItem('sb_' + id, el.value));
   });
 
   $('#sendOrder').addEventListener('click', async () => {
     const name = $('#coName').value.trim();
-    const address = $('#coAddress').value.trim();
+    const street = $('#coStreet').value.trim(), num = $('#coNum').value.trim(), bairro = $('#coBairro').value.trim(), ref = $('#coRef').value.trim();
+    const address = [street, num ? 'nº ' + num : '', bairro ? 'Bairro ' + bairro : ''].filter(Boolean).join(', ') + (ref ? ' — Ref.: ' + ref : '');
     const err = $('#coErr');
     err.textContent = '';
     if (!name) { err.textContent = 'Informe seu nome.'; $('#coName').focus(); return; }
     const phone = $('#coPhone').value.replace(/\D/g, '');
     if (phone.length < 10) { err.textContent = 'Informe seu WhatsApp com DDD.'; $('#coPhone').focus(); return; }
-    if (mode === 'entrega' && address.length < 8) { err.textContent = 'Informe o endereço completo para entrega.'; $('#coAddress').focus(); return; }
+    if (mode === 'entrega') {
+      if (street.length < 3) { err.textContent = 'Informe o nome da rua.'; $('#coStreet').focus(); return; }
+      if (!num) { err.textContent = 'Informe o número da casa (ou "s/n").'; $('#coNum').focus(); return; }
+      if (bairro.length < 3) { err.textContent = 'Informe o bairro.'; $('#coBairro').focus(); return; }
+    }
     if (!$('#coAge').checked) { err.textContent = 'Confirme que você tem 18 anos ou mais.'; return; }
     const lines = cartLines();
     const payment = $('#coPay').value;

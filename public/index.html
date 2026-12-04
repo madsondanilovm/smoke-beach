@@ -487,7 +487,12 @@
           <button type="button" data-mode="entrega" class="active">🛵 Entrega</button>
           <button type="button" data-mode="retirada">🏪 Retirar</button>
         </div>
-        <textarea id="coAddress" rows="2" placeholder="Endereço completo, bairro e ponto de referência *" maxlength="200" autocomplete="street-address"></textarea>
+        <div class="addr" id="coAddress">
+          <label class="addr-street"><span>Rua *</span><input id="coStreet" placeholder="Nome da rua, avenida ou conjunto" maxlength="90" autocomplete="address-line1" enterkeyhint="next" /></label>
+          <label class="addr-num"><span>Nº *</span><input id="coNum" placeholder="Ex: 12" maxlength="10" inputmode="text" enterkeyhint="next" /></label>
+          <label class="addr-bairro"><span>Bairro *</span><input id="coBairro" placeholder="Ex: Vergel do Lago" maxlength="60" autocomplete="address-level3" enterkeyhint="next" /></label>
+          <label class="addr-ref"><span>Ponto de referência</span><input id="coRef" placeholder="Ex: perto da praça, casa azul" maxlength="90" enterkeyhint="next" /></label>
+        </div>
         <button type="button" class="loc-btn" id="coLoc"><span>📍</span><span><b>Enviar minha localização</b><small id="coLocTxt">Ajuda o entregador a chegar certinho</small></span></button>
         <select id="coPay">
           <option value="PIX">💠 PIX</option>
