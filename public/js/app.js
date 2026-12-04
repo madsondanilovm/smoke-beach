@@ -570,7 +570,10 @@
       document.body.classList.toggle('kb-open', !!(focused && h < base * 0.78));
       if (document.body.classList.contains('v-chat')) {
         if (window.scrollY) window.scrollTo(0, 0);
-        const box = document.getElementById('chatMsgs'); if (box && focused) box.scrollTop = box.scrollHeight; // última mensagem sempre à vista
+        // só quando o teclado ABRE, mostra a última mensagem (depois deixa a pessoa rolar à vontade)
+        const kb = document.body.classList.contains('kb-open');
+        if (kb && !set.kb) { const box = document.getElementById('chatMsgs'); if (box) box.scrollTop = box.scrollHeight; }
+        set.kb = kb;
       }
     };
     (vv || window).addEventListener('resize', set);

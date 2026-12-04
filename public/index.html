@@ -247,6 +247,7 @@
           <img src="/img/logo-smoke.webp" alt="" class="chat-join-logo smk" />
           <h1>Bate-papo <em>global</em></h1>
           <p>Escolha um nickname para entrar. Respeite a galera — o chat é moderado. 💨</p>
+          <button class="btn btn-yellow btn-lg hidden" id="teamJoin" type="button"></button>
           <form id="joinForm" autocomplete="off">
             <input id="nickInput" maxlength="20" placeholder="Seu nickname (obrigatório)" required autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" />
             <button class="btn btn-yellow" type="submit">Entrar no chat</button>
@@ -269,6 +270,7 @@
                 <button class="btn btn-sm btn-ghost" id="leaveChat">Sair</button>
               </div>
             </div>
+            <div class="online-strip" id="onlineStrip" aria-label="Quem está online"></div>
             <div class="chat-msgs" id="chatMsgs"></div>
             <div class="mute-banner hidden" id="muteBanner">🔇 Você está silenciado.</div>
             <form class="chat-input" id="chatForm" autocomplete="off">

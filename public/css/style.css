@@ -1242,3 +1242,24 @@ body.alarming .nav { box-shadow: inset 0 -3px 0 #e5262b; }
   body.v-chat .footer, body.v-chat .ticker { display: none; }
 }
 @media (max-width: 760px) { body.v-chat #view-chat { transform: none !important; animation: none !important; filter: none !important; } }
+
+/* online embutido no topo do chat (sem aba do lado) */
+.chat-room { grid-template-columns: 1fr !important; }
+.chat-users, .cu-bg, #toggleUsers { display: none !important; }
+.online-strip { display: flex; gap: 6px; align-items: center; overflow-x: auto; padding: 8px 12px; border-bottom: 1px solid var(--line); background: rgba(255, 255, 255, .025); scrollbar-width: none; flex-shrink: 0; }
+.online-strip::-webkit-scrollbar { display: none; }
+.os-count { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; font-size: .78rem; font-weight: 700; color: var(--wpp); padding-right: 4px; }
+.os-count i { width: 8px; height: 8px; border-radius: 50%; background: var(--wpp); box-shadow: 0 0 8px var(--wpp); }
+.os-chip { flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); background: rgba(255, 255, 255, .06); color: var(--text); border-radius: 999px; padding: 4px 10px 4px 4px; font: 600 .82rem var(--font); cursor: pointer; white-space: nowrap; }
+.os-chip .av { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: .7rem; font-weight: 800; color: #1a1100; }
+.os-chip.me { border-color: rgba(255, 210, 63, .5); }
+.os-chip.off { padding-left: 10px; border-color: rgba(255, 210, 63, .6); background: rgba(255, 210, 63, .08); }
+
+/* conta oficial da loja (Smoke): nome colorido animado + selo */
+.nick-official { font-weight: 800; background: linear-gradient(90deg, #ffd23f, #ff5a1f, #e5262b, #ff7eb6, #7fb7ff, #2bd96b, #ffd23f); background-size: 300% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: offGrad 4s linear infinite; }
+@keyframes offGrad { to { background-position: 300% 0; } }
+.badge-official { display: inline-flex; align-items: center; margin-left: 5px; padding: 1px 6px; border-radius: 6px; font-size: .62rem; font-weight: 800; letter-spacing: .5px;
+  color: #1a1100; background: linear-gradient(135deg, #ffd23f, #f5a400); box-shadow: 0 0 10px rgba(255, 210, 63, .55); vertical-align: middle; }
+.msg.official-msg { border: 1px solid rgba(255, 210, 63, .7); box-shadow: 0 0 22px -6px rgba(255, 210, 63, .7); background: linear-gradient(135deg, rgba(255, 210, 63, .16), rgba(229, 38, 43, .12)); }
+#teamJoin { width: 100%; margin-top: 18px; }

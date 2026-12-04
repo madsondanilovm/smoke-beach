@@ -20,6 +20,8 @@
   const fmtTime = (t) => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   const roleIcon = (r) => (r === 'admin' ? '<span class="crown c-gold" title="Admin">👑</span>' : r === 'mod' ? '<span class="crown c-silver" title="Moderador">👑</span>' : r === 'submod' ? '<span class="crown c-bronze" title="Sub-moderador">👑</span>' : '');
   const RANK = { user: 0, submod: 1, mod: 2, admin: 3 };
+  // loja oficial (login smoke): nome colorido + selo
+  const nickHtml = (nick, official) => official ? `<span class="nick-official">${esc(nick)}</span><span class="badge-official" title="Conta oficial da loja">✔ OFICIAL</span>` : esc(nick);
   const roleTxt = (r) => (r === 'admin' ? '👑 conectado como admin' : r === 'mod' ? '🥈 conectado como moderador' : r === 'submod' ? '🥉 conectado como sub-moderador' : 'conectado como ' + (state.me ? state.me.nick : ''));
   function staffUi() {
     const r = state.me ? state.me.role : 'user';
@@ -32,8 +34,14 @@
 
   function updateAdminHint() {
     $('#joinAdminHint').innerHTML = SB.isTeam
-      ? `👑 Você está logado(a) como <b>${esc((SB.team && SB.team.name) || 'equipe')}</b> — vai entrar com a coroa de admin.`
+      ? '👑 Você entra com a coroa de admin, sem precisar digitar nome.'
       : 'É da equipe? <a href="#admin" style="color:var(--yellow)">Entre com seu login 🔐</a>';
+    // equipe não digita nome: entra direto com o nome dela
+    const names = { karen: 'Karen', juninho: 'Juninho', madsondanilo: 'Madson Danilo', smoke: 'Smoke' };
+    const nm = SB.isTeam && SB.team ? (names[SB.team.user] || SB.team.name) : '';
+    $('#teamJoin').classList.toggle('hidden', !SB.isTeam);
+    $('#joinForm').classList.toggle('hidden', !!SB.isTeam);
+    $('#teamJoin').textContent = `👑 Entrar no chat como ${nm}`;
   }
   SB.listeners.admin.push(() => {
     updateAdminHint();
@@ -65,6 +73,9 @@
     if (nick) await join(nick);
   }
 
+  // ao tocar no campo, a página não pode rolar (só o teclado sobe)
+  $('#chatText').addEventListener('focus', () => { [0, 120, 350].forEach((t) => setTimeout(() => { if (window.scrollY) window.scrollTo(0, 0); }, t)); });
+  $('#teamJoin').addEventListener('click', async () => { const b = $('#teamJoin'); b.disabled = true; await join('equipe'); b.disabled = false; });
   $('#joinForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const nick = $('#nickInput').value.trim();
@@ -84,6 +95,7 @@
     es.addEventListener('init', (ev) => {
       const d = JSON.parse(ev.data);
       state.me = d.me; state.retry = 0;
+      localStorage.setItem('smk_in_chat', '1');
       setMuted(d.me.muted);
       $('#chatJoin').classList.add('hidden');
       $('#chatRoom').classList.remove('hidden');
@@ -136,19 +148,20 @@
     $('#chatJoin').classList.remove('hidden');
   }
 
-  $('#leaveChat').addEventListener('click', () => { disconnect(false); });
-  window.addEventListener('pagehide', () => {
-    if (state.sid && navigator.sendBeacon) navigator.sendBeacon('/api/chat/leave', new Blob([JSON.stringify({ sid: state.sid })], { type: 'application/json' }));
+  // só sai do chat quem tocar em "Sair"; minimizar ou trocar de app não tira ninguém
+  $('#leaveChat').addEventListener('click', () => { localStorage.removeItem('smk_in_chat'); disconnect(false); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || !state.sid) return;
+    if (!state.es || state.es.readyState === 2) connect(); // voltou pro site: reconecta na hora
   });
 
   // reconecta automaticamente se já tinha entrado nesta aba
   document.addEventListener('sb:route', (e) => {
     if (e.detail === 'chat' && !state.es) {
       if (state.sid) connect();
-      else if (localStorage.getItem('sb_nick') && sessionStorage.getItem('sb_auto')) join(localStorage.getItem('sb_nick'));
+      else if (localStorage.getItem('smk_in_chat') && (SB.isTeam || localStorage.getItem('sb_nick'))) join(SB.isTeam ? 'equipe' : localStorage.getItem('sb_nick'));
     }
   });
-  window.addEventListener('beforeunload', () => { if (state.me) sessionStorage.setItem('sb_auto', '1'); });
 
   /* ---------- Mensagens ---------- */
   function scrollBottom(force) {
@@ -171,9 +184,9 @@
     } else {
       const mine = state.me && m.sid === state.me.sid;
       const canDel = state.me && (state.me.role === 'admin' || (state.me.role === 'mod' && (RANK[m.role] || 0) < RANK.mod));
-      el.className = m.type === 'announce' ? 'announce' : `msg ${mine ? 'mine' : ''} r-${m.role}-msg`;
+      el.className = m.type === 'announce' ? 'announce' : `msg ${mine ? 'mine' : ''} r-${m.role}-msg${m.official ? ' official-msg' : ''}`;
       el.innerHTML = `
-        <span class="who r-${esc(m.role)}" data-sid="${esc(m.sid)}" data-nick="${esc(m.nick)}">${roleIcon(m.role)}${m.type === 'announce' ? '📢 ' : ''}${esc(m.nick)}</span><span class="time">${fmtTime(m.at)}</span>
+        <span class="who r-${esc(m.role)}" data-sid="${esc(m.sid)}" data-nick="${esc(m.nick)}">${roleIcon(m.role)}${m.type === 'announce' ? '📢 ' : ''}${nickHtml(m.nick, m.official)}</span><span class="time">${fmtTime(m.at)}</span>
         <div class="txt">${linkify(m.text)}</div>
         ${canDel ? '<button class="del" title="Apagar mensagem">🗑️</button>' : ''}`;
     }
@@ -224,13 +237,18 @@
     state.online = list;
     $('#onlineCount').textContent = list.length;
     $('#onlineCount2').textContent = list.length;
+    $('#onlineStrip').innerHTML = `<span class="os-count"><i></i>${list.length} online</span>` + list.map((u) => `
+      <button type="button" class="os-chip ${state.me && u.sid === state.me.sid ? 'me' : ''} ${u.official ? 'off' : ''}" data-sid="${esc(u.sid)}" data-nick="${esc(u.nick)}">
+        ${u.official ? '' : `<span class="av" style="background:${colorOf(u.nick)}">${esc(u.nick.slice(0, 1).toUpperCase())}</span>`}${roleIcon(u.role)}${nickHtml(u.nick, u.official)}${u.muted ? ' 🔇' : ''}
+      </button>`).join('');
     $('#userList').innerHTML = list.map((u) => `
       <li data-sid="${esc(u.sid)}" data-nick="${esc(u.nick)}" class="${state.me && u.sid === state.me.sid ? 'me' : ''}">
         <span class="av" style="background:${colorOf(u.nick)}">${esc(u.nick.slice(0, 2).toUpperCase())}</span>
-        <span class="nm">${roleIcon(u.role)} ${esc(u.nick)}</span>
+        <span class="nm">${roleIcon(u.role)} ${nickHtml(u.nick, u.official)}</span>
         ${u.muted ? '<span title="Silenciado">🔇</span>' : ''}
       </li>`).join('');
   }
+  $('#onlineStrip').addEventListener('click', (e) => { const c = e.target.closest('.os-chip'); if (c) openUser(c.dataset.sid, c.dataset.nick); });
   $('#userList').addEventListener('click', (e) => {
     const li = e.target.closest('li'); if (!li) return;
     openUser(li.dataset.sid, li.dataset.nick);
@@ -298,7 +316,7 @@
       <div class="user-menu">
         <div class="um-head">
           <div class="av" style="width:64px;height:64px;border-radius:50%;margin:0 auto 10px;display:grid;place-items:center;font-weight:800;font-size:1.3rem;color:#1a1100;background:${colorOf(nick || '?')}">${esc((nick || '?').slice(0, 2).toUpperCase())}</div>
-          <b>${roleIcon(role)} ${esc(nick)}</b>
+          <b>${roleIcon(role)} ${nickHtml(nick, u && u.official)}</b>
         </div>
         ${actions}
         <button class="btn btn-ghost" data-close>Fechar</button>

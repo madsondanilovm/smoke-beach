@@ -298,7 +298,18 @@ function cleanSettings(input) {
 /* Bate-papo (SSE)                                                      */
 /* ------------------------------------------------------------------ */
 const sessions = new Map();   // sid -> { sid, uid, nick, role, ip, clients:Set<res>, lastMsg, joinedAt }
-const MAX_HISTORY = 120;
+const MAX_HISTORY = 500;
+const HISTORY_MS = 24 * 3600e3; // mensagens somem sozinhas depois de 24 h (o admin pode limpar antes)
+const RECONNECT_MS = 10 * 60e3; // quem minimiza o celular continua no chat por até 10 min sem conexão
+// nome de cada um no bate-papo (a equipe não precisa digitar)
+const CHAT_NAMES = { karen: 'Karen', juninho: 'Juninho', madsondanilo: 'Madson Danilo', smoke: 'Smoke' };
+const chatNameOf = (u) => CHAT_NAMES[u.user] || u.name || u.user;
+function pruneHistory() {
+  const lim = now() - HISTORY_MS, n = db.chat.messages.length;
+  db.chat.messages = db.chat.messages.filter((m) => m.at > lim);
+  if (db.chat.messages.length !== n) save();
+}
+setInterval(pruneHistory, 10 * 60e3).unref();
 
 function roleOf(s) { return s.role; }
 function isStaff(s) { return s && (s.role === 'admin' || s.role === 'mod' || s.role === 'submod'); }
@@ -307,9 +318,9 @@ const RANK = { user: 0, submod: 1, mod: 2, admin: 3 };
 function onlineList() {
   const seen = new Map();
   for (const s of sessions.values()) {
-    if (!s.clients.size) continue;
+    // quem minimizou o celular continua aparecendo (a sessão espera até 10 min)
     const m = db.chat.mutes[s.uid];
-    seen.set(s.sid, { sid: s.sid, nick: s.nick, role: s.role, muted: !!(m && (m.until === 0 || m.until > now())) });
+    seen.set(s.sid, { sid: s.sid, nick: s.nick, role: s.role, official: !!s.official, muted: !!(m && (m.until === 0 || m.until > now())) });
   }
   const order = { admin: 0, mod: 1, submod: 2, user: 3 };
   return [...seen.values()].sort((a, b) => order[a.role] - order[b.role] || a.nick.localeCompare(b.nick));
@@ -357,19 +368,23 @@ const RESERVED = /(^|[^a-z])(adm|admin|administrador|moderador|smoke|smoke ?beac
 function chatJoin(req, body) {
   const ip = clientIp(req);
   const userId = str(body.uid, 40);
-  const nick = str(body.nick, 20).replace(/\s+/g, ' ');
+  let nick = str(body.nick, 20).replace(/\s+/g, ' ');
+  if (body.adminToken) { const tu = userFromToken(body.adminToken); if (tu) nick = chatNameOf(tu); }
   if (!/^[a-z0-9]{8,40}$/i.test(userId)) return { status: 400, error: 'Identificador inválido. Recarregue a página.' };
   if (nick.length < 3) return { status: 400, error: 'O nickname precisa ter pelo menos 3 caracteres.' };
   if (!/^[\p{L}\p{N} _.\-]+$/u.test(nick)) return { status: 400, error: 'Use apenas letras, números, espaço, ponto, _ ou -.' };
-  const admin = verifyToken(body.adminToken);
+  const teamUser = userFromToken(body.adminToken);
+  const admin = !!teamUser;
   if (!admin) {
     const ban = findBan(userId, ip);
     if (ban) return { status: 403, error: 'Você foi banido do bate-papo.' + (ban.reason ? ' Motivo: ' + ban.reason : '') };
     if (RESERVED.test(nick)) return { status: 400, error: 'Esse nickname é reservado. Escolha outro.' };
   }
   for (const s of sessions.values()) {
-    if (s.uid !== userId && s.nick.toLowerCase() === nick.toLowerCase())
+    if (s.uid !== userId && s.nick.toLowerCase() === nick.toLowerCase()) {
+      if (admin) { endSession(s, false); continue; } // mesma pessoa da equipe em outro aparelho: fica só o novo
       return { status: 409, error: 'Esse nickname já está em uso no momento.' };
+    }
   }
   if (limited('join:' + ip, 20, 60000)) return { status: 429, error: 'Muitas tentativas. Aguarde um pouco.' };
 
@@ -378,11 +393,11 @@ function chatJoin(req, body) {
   const role = admin ? 'admin' : db.chat.mods[userId] ? 'mod' : db.chat.subs[userId] ? 'submod' : 'user';
   if (role === 'mod') db.chat.mods[userId] = nick;
   if (role === 'submod') db.chat.subs[userId] = nick;
-  const s = { sid: uid('s'), uid: userId, nick, role, ip, clients: new Set(), lastMsg: 0, joinedAt: now(), graceTimer: null, announced: false };
+  const s = { sid: uid('s'), uid: userId, nick, role, official: !!(teamUser && teamUser.user === 'smoke'), ip, clients: new Set(), lastMsg: 0, joinedAt: now(), graceTimer: null, announced: false };
   sessions.set(s.sid, s);
   // sessão sem conexão por 30s é descartada
   s.graceTimer = setTimeout(() => { if (!s.clients.size) sessions.delete(s.sid); }, 30000);
-  return { status: 200, data: { sid: s.sid, nick, role } };
+  return { status: 200, data: { sid: s.sid, nick, role, official: s.official } };
 }
 
 function endSession(s, announce = true, reason) {
@@ -410,8 +425,8 @@ function chatStream(req, res, sid) {
   res.write('retry: 3000\n\n');
   s.clients.add(res);
   sendTo(s, 'init', {
-    me: { sid: s.sid, nick: s.nick, role: s.role, muted: muteInfo(s.uid) },
-    history: db.chat.messages.slice(-80),
+    me: { sid: s.sid, nick: s.nick, role: s.role, official: !!s.official, muted: muteInfo(s.uid) },
+    history: db.chat.messages.filter((m) => m.at > now() - HISTORY_MS).slice(-150),
     online: onlineList()
   });
   if (!s.announced) {
@@ -425,8 +440,8 @@ function chatStream(req, res, sid) {
     clearInterval(ping);
     s.clients.delete(res);
     if (!s.clients.size && sessions.has(s.sid)) {
-      // dá 15s para reconectar (troca de aba, rede instável)
-      s.graceTimer = setTimeout(() => { if (!s.clients.size && sessions.has(s.sid)) endSession(s, true); }, 15000);
+      // celular minimizado / rede caiu: continua no chat por até 10 min esperando voltar
+      s.graceTimer = setTimeout(() => { if (!s.clients.size && sessions.has(s.sid)) endSession(s, true); }, RECONNECT_MS);
     }
     broadcastPresence();
   });
@@ -446,7 +461,7 @@ function chatSend(body) {
   }
   s.lastMsg = now();
   const isAnnounce = s.role === 'admin' && body.announce === true;
-  pushMessage({ id: uid('m'), type: isAnnounce ? 'announce' : 'user', sid: s.sid, nick: s.nick, role: s.role, text, at: now() });
+  pushMessage({ id: uid('m'), type: isAnnounce ? 'announce' : 'user', sid: s.sid, nick: s.nick, role: s.role, official: !!s.official, text, at: now() });
   return { status: 200, data: { ok: true } };
 }
 

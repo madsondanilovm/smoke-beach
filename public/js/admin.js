@@ -47,7 +47,7 @@
   });
 
   function showPanel() {
-    $('#adminLogin').classList.toggle('hidden', SB.isTeam);
+    $('#adminLogin').classList.toggle('hidden', !!SB.isTeam);
     $('#adminPanel').classList.toggle('hidden', !SB.isAdmin);
     if (SB.isTeam && !SB.isAdmin && location.hash === '#admin') { location.hash = '#pedidos'; return; }
     if (SB.isAdmin) { $('#whoAmI').textContent = SB.team && SB.team.name ? '• ' + SB.team.name : ''; renderPanel(); if (currentTab === 'dash') loadDash(); if (currentTab === 'estoque') loadStock(); }
