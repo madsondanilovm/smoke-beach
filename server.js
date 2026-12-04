@@ -58,6 +58,7 @@ function normalizeDb(d) {
     d.brand = 'smoke-v1';
   }
   if (d.settings.instagram === 'smokeheadshopp') d.settings.instagram = 'adegassmoke';
+  if (d.hoursV !== 1) { d.settings.hours = seed.settings.hours; d.settings.hoursAuto = true; d.hoursV = 1; }
   if (!Array.isArray(d.categories)) d.categories = seed.categories;
   if (!Array.isArray(d.products)) d.products = seed.products;
   if (!Array.isArray(d.flavors)) d.flavors = seed.flavors;
@@ -219,9 +220,35 @@ const pubUser = (u) => ({ user: u.user, name: u.name, role: u.role });
 /* ------------------------------------------------------------------ */
 /* Cardápio                                                             */
 /* ------------------------------------------------------------------ */
+/* ------------------------------------------------------------------ */
+/* Horário de funcionamento (abre e fecha sozinha)                      */
+/* Seg–qui 16:00 às 02:00 • sex–dom 16:00 às 03:30 (horário de Maceió)  */
+/* ------------------------------------------------------------------ */
+const OPEN_MIN = 16 * 60;
+const closeMinFor = (startDay) => (startDay >= 1 && startDay <= 4 ? 2 * 60 : 3 * 60 + 30); // dia em que a noite começou
+const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`;
+function schedule(t = now()) {
+  const d = new Date(t - 3 * 3600e3), day = d.getUTCDay(), min = d.getUTCHours() * 60 + d.getUTCMinutes();
+  const y = (day + 6) % 7;
+  if (min >= OPEN_MIN) return { open: true, text: `Aberto até ${hhmm(closeMinFor(day))}`, next: t + ((24 * 60 - min) + closeMinFor(day)) * 60e3 };
+  if (min < closeMinFor(y)) return { open: true, text: `Aberto até ${hhmm(closeMinFor(y))}`, next: t + (closeMinFor(y) - min) * 60e3 };
+  return { open: false, text: 'Abre hoje às 16h', next: t + (OPEN_MIN - min) * 60e3 };
+}
+// o admin pode abrir/fechar na mão: vale até a próxima troca do horário
+function openState() {
+  const s = db.settings, sc = schedule();
+  if (s.hoursAuto === false) return { open: !!s.isOpen, text: s.isOpen ? 'Aberto agora' : 'Fechado no momento', auto: false };
+  const o = s.override;
+  if (o && o.until > now()) return { open: !!o.open, text: o.open ? 'Aberto agora' : 'Fechado no momento', auto: true, manual: true };
+  return { open: sc.open, text: sc.text, auto: true };
+}
+let lastOpen = null;
+setInterval(() => { const o = openState().open; if (lastOpen !== null && o !== lastOpen) broadcastStore(); lastOpen = o; }, 30000).unref();
+
 function publicStore() {
+  const st = openState();
   return {
-    settings: db.settings,
+    settings: Object.assign({}, db.settings, { isOpen: st.open, openText: st.text, openAuto: st.auto, override: undefined }),
     categories: db.categories,
     products: db.products,
     flavors: db.flavors
@@ -288,7 +315,12 @@ function cleanSettings(input) {
   if ('instagram' in input) s.instagram = str(input.instagram, 60).replace(/^@/, '');
   if ('deliveryFee' in input) s.deliveryFee = money(input.deliveryFee);
   if ('minOrder' in input) s.minOrder = money(input.minOrder);
-  if ('isOpen' in input) s.isOpen = !!input.isOpen;
+  if ('hoursAuto' in input) { s.hoursAuto = !!input.hoursAuto; s.override = null; }
+  if ('isOpen' in input) {
+    s.isOpen = !!input.isOpen;
+    // horário automático ligado: abrir/fechar na mão vale até a próxima troca do horário
+    if (s.hoursAuto !== false && !('hoursAuto' in input)) s.override = schedule().open === s.isOpen ? null : { open: s.isOpen, until: schedule().next };
+  }
   if ('autoStock' in input) s.autoStock = !!input.autoStock;
   if ('musicOn' in input) s.musicOn = !!input.musicOn;
   return s;
@@ -670,6 +702,7 @@ function createOrder(req, body) {
   if (limited('order:' + ip, 6, 10 * 60000)) return { status: 429, error: 'Muitos pedidos em pouco tempo. Aguarde alguns minutos.' };
   const items = Array.isArray(body.items) ? body.items.slice(0, 40) : [];
   if (!items.length) return { status: 400, error: 'Carrinho vazio.' };
+  if (!openState().open) return { status: 409, error: 'Estamos fechados agora. ' + openState().text + '.' };
   const lines = [];
   let subtotal = 0;
   const needP = {}, needF = {};
@@ -954,7 +987,7 @@ async function handleApi(req, res, url) {
 
     if (resource === 'settings' && m === 'PUT') {
       db.settings = cleanSettings(await readBody(req)); save(); broadcastStore();
-      return send(res, 200, { settings: db.settings });
+      return send(res, 200, { settings: publicStore().settings });
     }
 
     if (resource === 'orders') {

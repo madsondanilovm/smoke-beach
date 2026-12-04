@@ -475,8 +475,8 @@
       ${f('deliveryNote', 'Observação da entrega', { full: true })}
       ${f('hours', 'Horário de funcionamento', { area: true, full: true, rows: 3 })}
       ${f('about', 'Texto do “Sobre nós”', { area: true, full: true, rows: 7, hint: 'Deixe uma linha em branco para separar parágrafos.' })}
-      <label class="check full"><input type="checkbox" name="isOpen" ${s.isOpen ? 'checked' : ''} /> Loja aberta (recebendo pedidos)</label>
-      <label class="check full"><input type="checkbox" name="autoStock" ${s.autoStock ? 'checked' : ''} /> Baixar estoque automaticamente quando o cliente envia o pedido</label>
+      <label class="check full"><input type="checkbox" name="hoursAuto" ${s.hoursAuto !== false ? 'checked' : ''} /> Abrir e fechar sozinha pelo horário (seg–qui 16h às 02h • sex–dom 16h às 03h30)</label>
+      <label class="check full"><input type="checkbox" name="isOpen" ${s.isOpen ? 'checked' : ''} /> Loja aberta agora <small class="muted">(com o horário automático ligado, abrir/fechar aqui vale só até a próxima troca de horário)</small></label>
       <label class="check full"><input type="checkbox" name="musicOn" ${s.musicOn ? 'checked' : ''} /> Mostrar o player de música eletrônica no site</label>
       <div class="actions"><button class="btn btn-yellow" type="submit">💾 Salvar configurações</button></div>`;
   }
@@ -484,7 +484,8 @@
     e.preventDefault();
     const fd = new FormData(e.target);
     const body = Object.fromEntries(fd.entries());
-    ['isOpen', 'autoStock', 'musicOn'].forEach((k) => { body[k] = e.target[k].checked; });
+    ['isOpen', 'hoursAuto', 'musicOn'].forEach((k) => { body[k] = e.target[k].checked; });
+    if (body.hoursAuto === (SB.store.settings.hoursAuto !== false)) delete body.hoursAuto; // só manda se mudou
     try { await saveSettings(body); renderSettings(); SB.toast('Configurações salvas ✅', 'ok'); }
     catch (err) { SB.toast(err.message, 'bad'); }
   });

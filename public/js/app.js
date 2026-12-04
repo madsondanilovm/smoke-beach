@@ -141,9 +141,9 @@
     $('#aboutText').innerHTML = String(s.about || '').split(/\n\s*\n/).map((p) => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('');
     if (window.SBMusic) window.SBMusic.setEnabled(s.musicOn !== false);
     const ob = $('#openBadge');
-    ob.textContent = s.isOpen ? '● Aberto agora' : '● Fechado';
+    ob.textContent = s.isOpen ? '● Aberto' + (s.openText && /até/.test(s.openText) ? ' • ' + s.openText.replace('Aberto ', '') : ' agora') : '● Fechado' + (s.openText && /Abre/.test(s.openText) ? ' • ' + s.openText.replace('Abre hoje ', 'abre ') : '');
     ob.classList.toggle('closed', !s.isOpen);
-    const items = [s.announcement, '🧊 Gelo de sabor', s.isOpen ? '🟢 Estamos abertos — peça já!' : '🔴 Estamos fechados no momento', '🥤 Copão bem servido', '📲 Pedido direto no WhatsApp', '🔞 Venda proibida para menores de 18 anos'].filter(Boolean);
+    const items = [s.announcement, '🧊 Gelo de sabor', s.isOpen ? `🟢 Estamos abertos — peça já! (${(s.openText || 'aberto agora').toLowerCase()})` : `🔴 Estamos fechados — ${(s.openText || 'volte mais tarde').toLowerCase()}`, '🕓 Seg a qui 16h às 02h • Sex a dom 16h às 03h30', '🥤 Copão bem servido', '📲 Pedido direto no WhatsApp', '🔞 Venda proibida para menores de 18 anos'].filter(Boolean);
     const html = items.map((t) => `<span>${esc(t)}</span>`).join('');
     $('#tickerTrack').innerHTML = html + html;
   }
@@ -263,7 +263,7 @@
 
   /* ---------------- Modal do produto (escolher gelo) ---------------- */
   function openProduct(p) {
-    if (!SB.store.settings.isOpen) return SB.toast('Estamos fechados no momento 🌙', 'bad');
+    if (!SB.store.settings.isOpen) return SB.toast(`Estamos fechados 🌙 ${SB.store.settings.openText || ''}`, 'bad');
     const flavors = SB.store.flavors;
     let qty = 1;
     let flavorId = '';
@@ -394,7 +394,7 @@
       <div class="grand"><span>Total</span><span>${BRL(sub + fee)}</span></div>`;
     const min = s.minOrder || 0;
     $('#sendOrder').disabled = !s.isOpen || sub < min;
-    $('#coErr').textContent = !s.isOpen ? 'Estamos fechados no momento.' : sub < min ? `Pedido mínimo: ${BRL(min)}` : '';
+    $('#coErr').textContent = !s.isOpen ? `Estamos fechados. ${s.openText || ''}.` : sub < min ? `Pedido mínimo: ${BRL(min)}` : '';
   }
 
   $('#cartItems').addEventListener('click', (e) => {
