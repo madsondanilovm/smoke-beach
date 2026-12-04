@@ -117,3 +117,17 @@ public/
 ```
 
 🔞 Venda de bebidas alcoólicas proibida para menores de 18 anos. O site pede essa confirmação antes de enviar o pedido.
+
+---
+
+## 🔐 Equipe (botão "Equipe" no topo)
+
+| Login | Cargo | Pode |
+|---|---|---|
+| karen, juninho, madsondanilo | Admin | Tudo: painel (dashboard), preços, nomes, descrições, fotos, estoque, endereço, WhatsApp, pedidos e coroa no chat |
+| smoke | Funcionário | Tela **Pedidos dos clientes** (alarme, aceitar/recusar, saiu/pronto/concluir) e coroa no chat |
+
+- A senha inicial vem da variável `TEAM_DEFAULT_PASSWORD` no Render (não fica no código).
+- Aceitar um pedido dá **baixa no estoque**; recusar depois de aceito devolve. Tudo fica nas **movimentações** da aba 📦 Estoque.
+- Bate-papo: coroa ouro = equipe logada • prata = moderador (silencia, expulsa, bane) • bronze = sub-moderador (só silencia). Botão 🚫 mostra banidos e silenciados.
+- Sem Upstash, pedidos, estoque, fotos e logins voltam ao padrão quando o Render reinicia.

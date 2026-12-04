@@ -428,7 +428,7 @@
   });
   $('#coPay').addEventListener('change', (e) => $('#coChange').classList.toggle('hidden', e.target.value !== 'Dinheiro'));
   // lembra o nome/endereço do cliente
-  ['coName', 'coAddress'].forEach((id) => {
+  ['coName', 'coPhone', 'coAddress'].forEach((id) => {
     const el = $('#' + id); el.value = localStorage.getItem('sb_' + id) || '';
     el.addEventListener('change', () => localStorage.setItem('sb_' + id, el.value));
   });
@@ -439,6 +439,8 @@
     const err = $('#coErr');
     err.textContent = '';
     if (!name) { err.textContent = 'Informe seu nome.'; $('#coName').focus(); return; }
+    const phone = $('#coPhone').value.replace(/\D/g, '');
+    if (phone.length < 10) { err.textContent = 'Informe seu WhatsApp com DDD.'; $('#coPhone').focus(); return; }
     if (mode === 'entrega' && address.length < 8) { err.textContent = 'Informe o endereço completo para entrega.'; $('#coAddress').focus(); return; }
     if (!$('#coAge').checked) { err.textContent = 'Confirme que você tem 18 anos ou mais.'; return; }
     const lines = cartLines();
@@ -450,7 +452,7 @@
     const btn = $('#sendOrder'); btn.disabled = true; btn.textContent = 'Enviando...';
     let order;
     try {
-      const r = await SB.api('/api/orders', { method: 'POST', body: { name, mode, address, payment, change, note, items: lines.map((l) => ({ productId: l.productId, flavorId: l.flavorId, opts: l.opts || [], qty: l.qty, note: l.note })) } });
+      const r = await SB.api('/api/orders', { method: 'POST', body: { name, phone, mode, address, payment, change, note, items: lines.map((l) => ({ productId: l.productId, flavorId: l.flavorId, opts: l.opts || [], qty: l.qty, note: l.note })) } });
       order = r.order;
     } catch (e2) {
       if (win) win.close();
@@ -470,6 +472,7 @@
       `*TOTAL: ${BRL(order.total)}*`,
       '',
       `👤 Nome: ${order.customer}`,
+      order.phone ? `📱 WhatsApp: ${order.phone}` : null,
       order.mode === 'entrega' ? `🛵 Entrega em: ${order.address}` : '🏪 Vou retirar na loja',
       `💳 Pagamento: ${order.payment}${order.payment === 'Dinheiro' && order.change ? ` (troco p/ ${order.change})` : ''}`,
       order.note ? `📝 Obs: ${order.note}` : null,
@@ -492,11 +495,12 @@
   });
 
   /* ---------------- Rotas (abas) ---------------- */
-  const VIEWS = ['inicio', 'cardapio', 'sobre', 'contato', 'chat', 'admin'];
+  const VIEWS = ['inicio', 'cardapio', 'sobre', 'contato', 'chat', 'admin', 'pedidos'];
   function route() {
     let v = (location.hash || '#inicio').slice(1);
     if (v === 'destaques') { v = 'inicio'; }
     if (!VIEWS.includes(v)) v = 'inicio';
+    if (v === 'pedidos' && !SB.isTeam) v = 'admin';
     $$('.view').forEach((el) => el.classList.toggle('active', el.id === 'view-' + v));
     $$('.nav-links a').forEach((a) => a.classList.toggle('active', a.getAttribute('href') === '#' + v));
     $$('#tabbar a').forEach((a) => a.classList.toggle('active', a.dataset.v === v));
@@ -517,11 +521,19 @@
   });
 
   /* ---------------- Admin state ---------------- */
-  SB.setAdmin = function (token) {
+  // equipe: role "admin" (karen, juninho, madsondanilo) edita tudo; "staff" (smoke) só recebe pedidos
+  SB.setAdmin = function (token, info) {
     SB.adminToken = token || '';
     if (token) localStorage.setItem('sb_admin', token); else localStorage.removeItem('sb_admin');
-    SB.isAdmin = !!token;
+    if (token && info) localStorage.setItem('sb_team', JSON.stringify({ role: info.role, name: info.name, user: info.user }));
+    if (!token) localStorage.removeItem('sb_team');
+    let t = {}; try { t = JSON.parse(localStorage.getItem('sb_team') || '{}'); } catch {}
+    SB.team = token ? t : null;
+    SB.isTeam = !!token;
+    SB.isAdmin = !!token && t.role === 'admin';
     $('#navAdmin').classList.toggle('hidden', !SB.isAdmin);
+    $('#navOrders').classList.toggle('hidden', !SB.isTeam);
+    $('#navTeam').classList.toggle('hidden', SB.isTeam);
     SB.listeners.admin.forEach((fn) => fn(SB.isAdmin));
     SB.renderAll();
   };
@@ -637,7 +649,7 @@
   (async function init() {
     await loadStore();
     if (SB.adminToken) {
-      try { await SB.api('/api/admin/check'); SB.setAdmin(SB.adminToken); }
+      try { const r = await SB.api('/api/admin/check'); SB.setAdmin(SB.adminToken, r); }
       catch { SB.setAdmin(''); }
     }
     route();

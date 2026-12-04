@@ -1,0 +1,203 @@
+/* =========================================================
+   SMOKE — Pedidos dos clientes (tela da equipe)
+   Atualiza sozinho, toca alarme e abre a janela de pedido novo
+   até alguém ACEITAR ou RECUSAR. Aceitar dá baixa no estoque.
+   ========================================================= */
+(function () {
+  'use strict';
+  const SB = window.SB;
+  const { $, $$, esc, BRL } = SB;
+
+  let orders = [], filter = 'novo', timer = null, lastIds = null, busy = false;
+  const ANDAMENTO = ['aceito', 'saiu p/ entrega', 'pronto p/ retirada'];
+  const ST = { novo: '🔔 Novo', aceito: '🍹 Aceito', 'saiu p/ entrega': '🛵 Saiu p/ entrega', 'pronto p/ retirada': '🏪 Pronto p/ retirada', 'concluído': '✅ Concluído', recusado: '❌ Recusado' };
+  const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'agora' : m < 60 ? `há ${m} min` : new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); };
+  const wa = (phone, text) => 'https://wa.me/' + (String(phone).length <= 11 ? '55' : '') + phone + '?text=' + encodeURIComponent(text);
+  const first = (n) => String(n || '').trim().split(/\s+/)[0] || '';
+
+  /* ---------- som do alarme (precisa de um toque para liberar no celular) ---------- */
+  let actx = null;
+  const soundOn = () => localStorage.getItem('smk_sound') !== 'off';
+  function unlock() {
+    try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch {}
+    updSoundBtn();
+  }
+  function beep() {
+    if (!soundOn() || !actx) return;
+    const t = actx.currentTime;
+    [0, 0.22, 0.44].forEach((d, i) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'square'; o.frequency.value = i === 2 ? 1320 : 990;
+      g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.35, t + d + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.18);
+      o.connect(g); g.connect(actx.destination); o.start(t + d); o.stop(t + d + 0.2);
+    });
+    try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch {}
+  }
+  function updSoundBtn() {
+    const b = $('#opSound'); if (!b) return;
+    const ready = actx && actx.state === 'running';
+    b.textContent = !soundOn() ? '🔕 Som desligado' : ready ? '🔔 Som ligado' : '🔔 Ativar som';
+    b.classList.toggle('btn-yellow', soundOn() && !ready);
+    b.classList.toggle('btn-ghost', !(soundOn() && !ready));
+  }
+  $('#opSound').addEventListener('click', () => {
+    if (actx && actx.state === 'running' && soundOn()) localStorage.setItem('smk_sound', 'off');
+    else { localStorage.setItem('smk_sound', 'on'); unlock(); beep(); }
+    updSoundBtn();
+  });
+  ['click', 'touchend', 'keydown'].forEach((ev) => document.addEventListener(ev, () => { if (SB.isTeam && soundOn()) unlock(); }, { passive: true }));
+
+  /* ---------- tela sempre acesa enquanto a tela de pedidos estiver aberta ---------- */
+  let lock = null;
+  async function keepAwake(on) {
+    try {
+      if (on && !lock && 'wakeLock' in navigator && document.visibilityState === 'visible') { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); }
+      if (!on && lock) { await lock.release(); lock = null; }
+    } catch {}
+  }
+  document.addEventListener('visibilitychange', () => { if (location.hash === '#pedidos') keepAwake(true); if (!document.hidden) poll(); });
+
+  /* ---------- busca os pedidos ---------- */
+  async function poll() {
+    if (!SB.isTeam || busy) return;
+    busy = true;
+    try {
+      const r = await SB.api('/api/admin/orders');
+      orders = r.orders || [];
+      const novos = orders.filter((o) => o.status === 'novo');
+      const ids = novos.map((o) => o.id);
+      if (lastIds && ids.some((id) => !lastIds.includes(id))) SB.toast(`🔔 Pedido novo! #${ids.filter((id) => !lastIds.includes(id)).join(', #')}`, 'ok');
+      lastIds = ids;
+      $('#navPend').textContent = novos.length; $('#navPend').classList.toggle('hidden', !novos.length);
+      document.title = novos.length ? `(${novos.length}) 🔔 Pedido novo — Smoke` : `${(SB.store.settings && SB.store.settings.storeName) || 'Smoke'} • Adega & Copão`;
+      render();
+      alarm(novos);
+    } catch (e) {
+      if (/login/i.test(e.message)) { SB.setAdmin(''); }
+    }
+    busy = false;
+  }
+  function start() { clearInterval(timer); if (!SB.isTeam) { alarm([]); return; } poll(); timer = setInterval(poll, 5000); }
+  SB.listeners.admin.push(start);
+
+  /* ---------- lista ---------- */
+  function counts() {
+    $('#cNovo').textContent = orders.filter((o) => o.status === 'novo').length;
+    $('#cAnd').textContent = orders.filter((o) => ANDAMENTO.includes(o.status)).length;
+    $('#cFeito').textContent = orders.filter((o) => o.status === 'concluído').length;
+  }
+  function itemsHtml(o) {
+    return o.items.map((i) => `<li><b>${i.qty}x</b> ${esc(i.name)}${(i.options || []).length ? ` <span class="op-opt">${i.options.map((x) => esc(x.label)).join(' • ')}</span>` : ''}${i.flavor ? ` <span class="op-opt">🧊 ${esc(i.flavor)}</span>` : ''}${i.note ? `<br><small>📝 ${esc(i.note)}</small>` : ''}<em>${BRL(i.unit * i.qty)}</em></li>`).join('');
+  }
+  function card(o) {
+    const s = o.status, ent = o.mode === 'entrega';
+    const btns = s === 'novo'
+      ? `<button class="btn btn-accept" data-act="aceitar">✅ ACEITAR</button><button class="btn btn-danger" data-act="recusar">❌ Recusar</button>`
+      : ANDAMENTO.includes(s)
+        ? `${s === 'aceito' ? (ent ? '<button class="btn btn-yellow" data-act="saiu">🛵 Saiu p/ entrega</button>' : '<button class="btn btn-yellow" data-act="pronto">🏪 Pronto p/ retirada</button>') : ''}<button class="btn btn-wpp" data-act="concluir">✅ Concluir</button>${s === 'aceito' ? '<button class="btn btn-ghost btn-sm" data-act="recusar">Recusar</button>' : ''}`
+        : '';
+    const msg = s === 'novo' || s === 'aceito' ? `Olá ${first(o.customer)}! Aqui é da Smoke 💨 Seu pedido #${o.id} foi aceito e já está sendo preparado!`
+      : s === 'saiu p/ entrega' ? `Olá ${first(o.customer)}! Seu pedido #${o.id} da Smoke saiu para entrega 🛵`
+        : s === 'pronto p/ retirada' ? `Olá ${first(o.customer)}! Seu pedido #${o.id} está pronto pra retirar na Smoke 💨`
+          : `Olá ${first(o.customer)}! Aqui é da Smoke 💨 Sobre o seu pedido #${o.id}:`;
+    return `
+      <article class="op-card st-${esc(s.replace(/[^a-z]/g, ''))}" data-id="${esc(o.id)}">
+        <div class="op-top"><b>#${esc(o.id)}</b><span class="op-st">${ST[s] || esc(s)}</span><small>${ago(o.at)}</small></div>
+        <div class="op-cust"><b>👤 ${esc(o.customer)}</b>${o.phone ? ` • <a href="${esc(wa(o.phone, msg))}" target="_blank" rel="noopener">📱 ${esc(o.phone)}</a>` : ''}</div>
+        <div class="op-mode ${ent ? 'ent' : 'ret'}">${ent ? '🛵 ENTREGA — ' + esc(o.address) : '🏪 RETIRADA NA LOJA'}</div>
+        <ul class="op-items">${itemsHtml(o)}</ul>
+        ${o.note ? `<div class="op-note">📝 ${esc(o.note)}</div>` : ''}
+        <div class="op-total"><span>💳 ${esc(o.payment)}${o.change ? ` (troco p/ ${esc(o.change)})` : ''}</span><b>${BRL(o.total)}</b></div>
+        ${o.acceptedBy ? `<small class="muted">Aceito por ${esc(o.acceptedBy)}${o.updatedBy && o.updatedBy !== o.acceptedBy ? ` • atualizado por ${esc(o.updatedBy)}` : ''}</small>` : ''}
+        ${o.refusedBy ? `<small class="muted">Recusado por ${esc(o.refusedBy)}${o.refuseReason ? ' — ' + esc(o.refuseReason) : ''}</small>` : ''}
+        ${btns ? `<div class="op-btns">${btns}</div>` : ''}
+      </article>`;
+  }
+  function render() {
+    counts();
+    const list = orders.filter((o) => filter === 'novo' ? o.status === 'novo' : filter === 'andamento' ? ANDAMENTO.includes(o.status) : filter === 'feitos' ? o.status === 'concluído' : o.status === 'recusado');
+    const empty = { novo: '🙌 Nenhum pedido esperando. Assim que chegar, o alarme toca.', andamento: 'Nenhum pedido em andamento.', feitos: 'Nenhum pedido concluído ainda.', recusado: 'Nenhum pedido recusado.' }[filter];
+    $('#opList').innerHTML = list.length ? list.map(card).join('') : `<div class="empty">${empty}</div>`;
+  }
+  $('#opTabs').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-f]'); if (!b) return;
+    filter = b.dataset.f; $$('#opTabs button').forEach((x) => x.classList.toggle('active', x === b)); render();
+  });
+
+  /* ---------- ações ---------- */
+  async function act(id, action) {
+    const o = orders.find((x) => x.id === id); if (!o) return;
+    let reason;
+    if (action === 'recusar') { reason = prompt(`Recusar o pedido #${id}? Diga o motivo (o cliente vai ver):`, 'Produto em falta'); if (reason === null) return; }
+    try {
+      const r = await SB.api('/api/admin/orders/' + id, { method: 'POST', body: { action, reason } });
+      const i = orders.findIndex((x) => x.id === id); if (i >= 0) orders[i] = r.order;
+      SB.toast({ aceitar: '✅ Pedido aceito! Estoque atualizado.', recusar: 'Pedido recusado', saiu: '🛵 Saiu para entrega', pronto: '🏪 Pronto para retirada', concluir: '✅ Pedido concluído' }[action], 'ok');
+      lastIds = orders.filter((x) => x.status === 'novo').map((x) => x.id);
+      render(); alarm(orders.filter((x) => x.status === 'novo'));
+      // avisa o cliente pelo WhatsApp (abre a conversa pronta)
+      if (r.order.phone && (action === 'aceitar' || action === 'recusar')) {
+        const text = action === 'aceitar'
+          ? `Olá ${first(r.order.customer)}! Aqui é da Smoke 💨 Seu pedido #${id} foi ACEITO e já está sendo preparado! Total: ${BRL(r.order.total)}.`
+          : `Olá ${first(r.order.customer)}! Aqui é da Smoke. Infelizmente não conseguimos aceitar o seu pedido #${id}${reason ? ` (${reason})` : ''}. Desculpe! 🙏`;
+        SB.openModal(`<div class="modal-body" style="text-align:center;padding:26px 20px">
+          <div style="font-size:2.6rem">${action === 'aceitar' ? '✅' : '❌'}</div>
+          <h3 style="margin:8px 0">Pedido #${esc(id)} ${action === 'aceitar' ? 'aceito' : 'recusado'}</h3>
+          <p class="muted">Quer avisar o cliente no WhatsApp?</p>
+          <a class="btn btn-wpp btn-block" href="${esc(wa(r.order.phone, text))}" target="_blank" rel="noopener" data-close>📱 Avisar ${esc(first(r.order.customer))}</a>
+          <button class="btn btn-ghost btn-block" style="margin-top:8px" data-close>Agora não</button></div>`);
+      }
+    } catch (e) { SB.toast(e.message, 'bad'); poll(); }
+  }
+  $('#opList').addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b) act(b.closest('.op-card').dataset.id, b.dataset.act); });
+
+  /* ---------- alarme: janela por cima de tudo até aceitar ou recusar ---------- */
+  let ringT = null, shown = '';
+  const box = document.createElement('div'); box.className = 'alarm hidden'; box.id = 'alarm'; document.body.appendChild(box);
+  function alarm(novos) {
+    if (!SB.isTeam || !novos.length) { clearInterval(ringT); ringT = null; shown = ''; box.classList.add('hidden'); document.body.classList.remove('alarming'); return; }
+    const o = novos[novos.length - 1]; // o mais antigo primeiro
+    if (!ringT) { beep(); ringT = setInterval(beep, 2600); }
+    document.body.classList.add('alarming');
+    if (shown === o.id + ':' + novos.length && !box.classList.contains('hidden')) return;
+    if (box.dataset.later === o.id) return;
+    shown = o.id + ':' + novos.length;
+    box.innerHTML = `
+      <div class="alarm-card">
+        <div class="alarm-bell">🔔</div>
+        <h2>PEDIDO NOVO!</h2>
+        <div class="alarm-sub">#${esc(o.id)} • ${o.mode === 'entrega' ? '🛵 ENTREGA' : '🏪 RETIRADA'}${novos.length > 1 ? ` • <b>${novos.length} esperando</b>` : ''}</div>
+        <div class="alarm-cust"><b>${esc(o.customer)}</b>${o.phone ? ' • ' + esc(o.phone) : ''}${o.mode === 'entrega' ? `<br><small>${esc(o.address)}</small>` : ''}</div>
+        <ul class="op-items">${itemsHtml(o)}</ul>
+        ${o.note ? `<div class="op-note">📝 ${esc(o.note)}</div>` : ''}
+        <div class="alarm-total">TOTAL ${BRL(o.total)} <small>• ${esc(o.payment)}${o.change ? ` (troco p/ ${esc(o.change)})` : ''}</small></div>
+        <div class="alarm-btns"><button class="btn btn-accept" data-al="aceitar">✅ ACEITAR</button><button class="btn btn-danger" data-al="recusar">❌ RECUSAR</button></div>
+        <button class="btn btn-ghost btn-sm" data-al="depois" style="margin-top:10px">Ver depois (o alarme continua)</button>
+      </div>`;
+    box.dataset.id = o.id; box.classList.remove('hidden');
+  }
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-al]'); if (!b) return;
+    const id = box.dataset.id;
+    if (b.dataset.al === 'depois') { box.dataset.later = id; box.classList.add('hidden'); if (location.hash !== '#pedidos') location.hash = '#pedidos'; return; }
+    box.classList.add('hidden'); shown = ''; act(id, b.dataset.al);
+  });
+
+  /* ---------- quando abre a tela ---------- */
+  document.addEventListener('sb:route', (e) => {
+    const on = e.detail === 'pedidos';
+    keepAwake(on);
+    if (on) {
+      updSoundBtn();
+      $('#opWho').textContent = SB.team ? `Logado como ${SB.team.name} • deixe esta tela aberta: o alarme toca quando chegar pedido novo.` : '';
+      $('#opOpenWrap').classList.toggle('hidden', !SB.isAdmin);
+      $('#opOpen').checked = !!(SB.store.settings && SB.store.settings.isOpen);
+      poll();
+    }
+  });
+  $('#opOpen').addEventListener('change', async (e) => {
+    try { await SB.api('/api/admin/settings', { method: 'PUT', body: { isOpen: e.target.checked } }); SB.toast(e.target.checked ? '🟢 Loja ABERTA' : '🔴 Loja FECHADA', 'ok'); }
+    catch (err) { SB.toast(err.message, 'bad'); e.target.checked = !e.target.checked; }
+  });
+  $('#opLogout').addEventListener('click', () => { SB.setAdmin(''); location.hash = '#admin'; SB.toast('Você saiu da conta da equipe'); });
+})();

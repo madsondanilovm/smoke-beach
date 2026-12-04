@@ -3,7 +3,7 @@
  * Servidor Node.js SEM dependências externas (só módulos nativos).
  * - Serve o site (pasta /public)
  * - API do cardápio (produtos, gelos de sabor, configurações da loja)
- * - Painel admin (login por senha via variável ADMIN_PASSWORD)
+ * - Equipe: logins no banco (admins editam tudo; funcionário recebe os pedidos)
  * - Bate-papo global em tempo real (Server-Sent Events)
  * - Persistência: arquivo JSON local OU Upstash Redis (recomendado no Render Free)
  */
@@ -30,9 +30,10 @@ const UPSTASH_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || '';
 const UPSTASH_KEY = process.env.UPSTASH_KEY || 'smokebeach:db';
 const USE_REDIS = !!(UPSTASH_URL && UPSTASH_TOKEN);
 
-if (!ADMIN_PASSWORD) {
-  console.warn('⚠️  ADMIN_PASSWORD não definida — o login de admin fica DESATIVADO até você configurar essa variável.');
-}
+// logins da equipe ficam no banco (db.users); na primeira vez são criados com a senha padrão
+const DEFAULT_USERS = [['karen', 'Karen', 'admin'], ['juninho', 'Juninho', 'admin'], ['madsondanilo', 'Madson Danilo', 'admin'], ['smoke', 'Smoke (funcionário)', 'staff']];
+const DEFAULT_PW = process.env.TEAM_DEFAULT_PASSWORD || ''; // senha inicial: variável no Render (não fica no código)
+if (!DEFAULT_PW) console.warn('⚠️  TEAM_DEFAULT_PASSWORD não definida — os logins da equipe só são criados quando ela existir.');
 
 /* ------------------------------------------------------------------ */
 /* Banco de dados (JSON em memória + salvamento)                       */
@@ -61,11 +62,16 @@ function normalizeDb(d) {
   if (!Array.isArray(d.products)) d.products = seed.products;
   if (!Array.isArray(d.flavors)) d.flavors = seed.flavors;
   if (!Array.isArray(d.orders)) d.orders = [];
+  if ((!Array.isArray(d.users) || !d.users.length) && DEFAULT_PW) d.users = DEFAULT_USERS.map(([user, name, role]) => ({ user, name, role, pass: hashPw(DEFAULT_PW), v: 1, active: true }));
+  if (!Array.isArray(d.users)) d.users = [];
+  if (!Array.isArray(d.stockLog)) d.stockLog = [];
+  for (const p of d.products) { if (p.minStock == null) p.minStock = 5; if (!Array.isArray(p.options)) p.options = []; }
   d.chat = d.chat || {};
   if (!Array.isArray(d.chat.messages)) d.chat.messages = [];
   if (!Array.isArray(d.chat.bans)) d.chat.bans = [];
   if (!d.chat.mutes || typeof d.chat.mutes !== 'object') d.chat.mutes = {};
   if (!d.chat.mods || typeof d.chat.mods !== 'object') d.chat.mods = {};
+  if (!d.chat.subs || typeof d.chat.subs !== 'object') d.chat.subs = {};
   return d;
 }
 
@@ -180,31 +186,35 @@ setInterval(() => { const t = now(); for (const [k, b] of buckets) if (t > b.res
 /* ------------------------------------------------------------------ */
 /* Autenticação admin (token assinado HMAC, válido por 7 dias)          */
 /* ------------------------------------------------------------------ */
-function signToken() {
-  const payload = Buffer.from(JSON.stringify({ r: 'admin', exp: now() + 7 * 864e5 })).toString('base64url');
+function hashPw(pw, salt = crypto.randomBytes(12).toString('hex')) { return salt + ':' + crypto.scryptSync(String(pw), salt, 32).toString('hex'); }
+function checkPw(pw, stored) {
+  const [salt, h] = String(stored || '').split(':'); if (!salt || !h) return false;
+  const x = Buffer.from(crypto.scryptSync(String(pw || ''), salt, 32).toString('hex')), y = Buffer.from(h);
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+}
+const findUser = (login) => (db.users || []).find((u) => u.user === String(login || '').trim().toLowerCase() && u.active !== false);
+function signToken(u) {
+  const payload = Buffer.from(JSON.stringify({ u: u.user, v: u.v || 1, exp: now() + 14 * 864e5 })).toString('base64url');
   const sig = crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
   return payload + '.' + sig;
 }
-function verifyToken(tok) {
-  if (!ADMIN_PASSWORD || !tok || typeof tok !== 'string') return false;
+// devolve o usuário da equipe dono do token (admin ou funcionário), ou null
+function userFromToken(tok) {
+  if (!tok || typeof tok !== 'string') return null;
   const [payload, sig] = tok.split('.');
-  if (!payload || !sig) return false;
+  if (!payload || !sig) return null;
   const expect = crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
   const a = Buffer.from(sig), b = Buffer.from(expect);
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
-  try { const p = JSON.parse(Buffer.from(payload, 'base64url').toString()); return p.r === 'admin' && p.exp > now(); }
-  catch { return false; }
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  try {
+    const p = JSON.parse(Buffer.from(payload, 'base64url').toString());
+    if (!(p.exp > now())) return null;
+    const u = findUser(p.u); return u && (u.v || 1) === p.v ? u : null;
+  } catch { return null; }
 }
-function isAdminReq(req) {
-  const h = req.headers.authorization || '';
-  return verifyToken(h.startsWith('Bearer ') ? h.slice(7) : '');
-}
-function checkPassword(pw) {
-  if (!ADMIN_PASSWORD) return false;
-  const a = crypto.createHash('sha256').update(String(pw || '')).digest();
-  const b = crypto.createHash('sha256').update(ADMIN_PASSWORD).digest();
-  return crypto.timingSafeEqual(a, b);
-}
+const verifyToken = (tok) => !!userFromToken(tok);
+function reqUser(req) { const h = req.headers.authorization || ''; return userFromToken(h.startsWith('Bearer ') ? h.slice(7) : ''); }
+const pubUser = (u) => ({ user: u.user, name: u.name, role: u.role });
 
 /* ------------------------------------------------------------------ */
 /* Cardápio                                                             */
@@ -231,8 +241,10 @@ function cleanProduct(input, base = {}) {
   if ('needsIce' in input) p.needsIce = !!input.needsIce;
   if ('color' in input) p.color = /^#[0-9a-f]{6}$/i.test(input.color) ? input.color : (p.color || '#f5c400');
   if ('emoji' in input) p.emoji = str(input.emoji, 8);
-  if ('image' in input) { const u = str(input.image, 500); p.image = /^https?:\/\//i.test(u) || u.startsWith('/img/') ? u : ''; }
+  if ('image' in input) { const u = str(input.image, 500); p.image = /^https?:\/\//i.test(u) || u.startsWith('/img/') || u.startsWith('/pimg/') ? u : ''; }
   if ('options' in input) p.options = cleanOptions(input.options);
+  if ('minStock' in input) p.minStock = int(input.minStock, 5);
+  if ('cost' in input) p.cost = input.cost === '' || input.cost == null ? null : money(input.cost);
   if (!Array.isArray(p.options)) p.options = [];
   return p;
 }
@@ -289,7 +301,8 @@ const sessions = new Map();   // sid -> { sid, uid, nick, role, ip, clients:Set<
 const MAX_HISTORY = 120;
 
 function roleOf(s) { return s.role; }
-function isStaff(s) { return s && (s.role === 'admin' || s.role === 'mod'); }
+function isStaff(s) { return s && (s.role === 'admin' || s.role === 'mod' || s.role === 'submod'); }
+const RANK = { user: 0, submod: 1, mod: 2, admin: 3 };
 
 function onlineList() {
   const seen = new Map();
@@ -298,7 +311,7 @@ function onlineList() {
     const m = db.chat.mutes[s.uid];
     seen.set(s.sid, { sid: s.sid, nick: s.nick, role: s.role, muted: !!(m && (m.until === 0 || m.until > now())) });
   }
-  const order = { admin: 0, mod: 1, user: 2 };
+  const order = { admin: 0, mod: 1, submod: 2, user: 3 };
   return [...seen.values()].sort((a, b) => order[a.role] - order[b.role] || a.nick.localeCompare(b.nick));
 }
 
@@ -362,8 +375,9 @@ function chatJoin(req, body) {
 
   // reaproveita sessão do mesmo navegador
   for (const s of sessions.values()) if (s.uid === userId) { endSession(s, false); }
-  const role = admin ? 'admin' : (db.chat.mods[userId] ? 'mod' : 'user');
+  const role = admin ? 'admin' : db.chat.mods[userId] ? 'mod' : db.chat.subs[userId] ? 'submod' : 'user';
   if (role === 'mod') db.chat.mods[userId] = nick;
+  if (role === 'submod') db.chat.subs[userId] = nick;
   const s = { sid: uid('s'), uid: userId, nick, role, ip, clients: new Set(), lastMsg: 0, joinedAt: now(), graceTimer: null, announced: false };
   sessions.set(s.sid, s);
   // sessão sem conexão por 30s é descartada
@@ -402,7 +416,7 @@ function chatStream(req, res, sid) {
   });
   if (!s.announced) {
     s.announced = true;
-    const tag = s.role === 'admin' ? '👑 ' : s.role === 'mod' ? '🛡️ ' : '';
+    const tag = s.role === 'admin' ? '👑 ' : s.role === 'mod' ? '🥈 ' : s.role === 'submod' ? '🥉 ' : '';
     systemMsg(`${tag}${s.nick} entrou no bate-papo`);
   }
   broadcastPresence();
@@ -442,6 +456,26 @@ function chatMod(body) {
   if (!isStaff(me)) return { status: 403, error: 'Sem permissão.' };
   const action = str(body.action, 20);
   const reason = str(body.reason, 120);
+  const by = me.nick;
+  // permissões: sub-moderador só silencia; moderador silencia, expulsa, bane e apaga; admin faz tudo
+  const CAN = { mute: 1, unmute: 1, kick: 2, ban: 2, unban: 2, delete: 2, clear: 3, promote: 3, promote_sub: 3, demote: 3 };
+  if (!(action in CAN)) return { status: 400, error: 'Ação desconhecida.' };
+  if (RANK[me.role] < CAN[action]) return { status: 403, error: me.role === 'submod' ? 'Sub-moderador só pode silenciar.' : 'Sem permissão para isso.' };
+  // ações pela lista (quem não está mais online)
+  if (action === 'unban' && body.banId) {
+    const before = db.chat.bans.length;
+    db.chat.bans = db.chat.bans.filter((x) => x.id !== str(body.banId, 40));
+    if (db.chat.bans.length === before) return { status: 404, error: 'Ban não encontrado.' };
+    save(); return { status: 200, data: { ok: true } };
+  }
+  if (action === 'unmute' && body.uid && !body.target) {
+    const u = str(body.uid, 40), m = db.chat.mutes[u];
+    if (!m) return { status: 404, error: 'Não está silenciado.' };
+    delete db.chat.mutes[u]; save();
+    for (const t of sessions.values()) if (t.uid === u) sendTo(t, 'me', { muted: null });
+    systemMsg(`🔊 ${m.nick} pode falar novamente`); broadcastPresence();
+    return { status: 200, data: { ok: true } };
+  }
 
   if (action === 'clear') {
     if (me.role !== 'admin') return { status: 403, error: 'Só o admin pode limpar o chat.' };
@@ -455,7 +489,7 @@ function chatMod(body) {
     const i = db.chat.messages.findIndex((m) => m.id === id);
     if (i < 0) return { status: 404, error: 'Mensagem não encontrada.' };
     const m = db.chat.messages[i];
-    if (me.role === 'mod' && m.role === 'admin') return { status: 403, error: 'Moderador não pode apagar mensagem do admin.' };
+    if (me.role !== 'admin' && (RANK[m.role] || 0) >= RANK[me.role]) return { status: 403, error: 'Você não pode apagar essa mensagem.' };
     db.chat.messages.splice(i, 1);
     broadcast('deleted', { id });
     save();
@@ -466,9 +500,7 @@ function chatMod(body) {
   if (!target) return { status: 404, error: 'Usuário não está mais online.' };
   if (target.sid === me.sid) return { status: 400, error: 'Você não pode fazer isso consigo mesmo.' };
   if (target.role === 'admin') return { status: 403, error: 'Não é possível moderar o admin.' };
-  if (me.role === 'mod' && target.role === 'mod') return { status: 403, error: 'Moderador não pode moderar outro moderador.' };
-
-  const by = me.nick;
+  if (me.role !== 'admin' && RANK[target.role] >= RANK[me.role]) return { status: 403, error: 'Você só pode moderar quem está abaixo de você.' };
   switch (action) {
     case 'mute': {
       const minutes = int(body.minutes, 10);
@@ -496,29 +528,30 @@ function chatMod(body) {
     case 'ban': {
       db.chat.bans = db.chat.bans.filter((b) => b.uid !== target.uid);
       db.chat.bans.push({ id: uid('b'), uid: target.uid, ip: target.ip, nick: target.nick, by, reason, at: now() });
-      delete db.chat.mods[target.uid];
+      delete db.chat.mods[target.uid]; delete db.chat.subs[target.uid];
       save();
       systemMsg(`⛔ ${target.nick} foi banido do bate-papo por ${by}${reason ? ` (${reason})` : ''}`);
       target.announced = false;
       endSession(target, false, 'Você foi banido do bate-papo.' + (reason ? ' Motivo: ' + reason : ''));
       break;
     }
-    case 'promote': {
-      if (me.role !== 'admin') return { status: 403, error: 'Só o admin pode dar poder.' };
-      db.chat.mods[target.uid] = target.nick;
-      target.role = 'mod';
+    case 'promote':
+    case 'promote_sub': {
+      const toMod = action === 'promote';
+      delete db.chat.mods[target.uid]; delete db.chat.subs[target.uid];
+      (toMod ? db.chat.mods : db.chat.subs)[target.uid] = target.nick;
+      target.role = toMod ? 'mod' : 'submod';
       save();
-      systemMsg(`🛡️ ${target.nick} agora é MODERADOR (poder dado por 👑 ${by})`);
-      sendTo(target, 'me', { role: 'mod' });
+      systemMsg(toMod ? `🥈 ${target.nick} agora é MODERADOR (poder dado por 👑 ${by})` : `🥉 ${target.nick} agora é SUB-MODERADOR (poder dado por 👑 ${by})`);
+      sendTo(target, 'me', { role: target.role });
       broadcastPresence();
       break;
     }
     case 'demote': {
-      if (me.role !== 'admin') return { status: 403, error: 'Só o admin pode remover poder.' };
-      delete db.chat.mods[target.uid];
+      delete db.chat.mods[target.uid]; delete db.chat.subs[target.uid];
       target.role = 'user';
       save();
-      systemMsg(`${target.nick} não é mais moderador`);
+      systemMsg(`${target.nick} não tem mais poder no bate-papo`);
       sendTo(target, 'me', { role: 'user' });
       broadcastPresence();
       break;
@@ -527,6 +560,91 @@ function chatMod(body) {
       return { status: 400, error: 'Ação desconhecida.' };
   }
   return { status: 200, data: { ok: true } };
+}
+
+function chatLists() {
+  const mutes = Object.entries(db.chat.mutes).filter(([, v]) => v.until === 0 || v.until > now())
+    .map(([k, v]) => ({ uid: k, nick: v.nick, until: v.until, by: v.by, reason: v.reason }));
+  const mods = Object.entries(db.chat.mods).map(([k, v]) => ({ uid: k, nick: v, level: 'mod' }))
+    .concat(Object.entries(db.chat.subs).map(([k, v]) => ({ uid: k, nick: v, level: 'submod' })));
+  return { bans: db.chat.bans, mutes, mods, online: onlineList().length };
+}
+
+/* ------------------------------------------------------------------ */
+/* Estoque (movimentações registradas)                                  */
+/* ------------------------------------------------------------------ */
+function stockMove(p, delta, reason, by) {
+  if (!delta) return;
+  p.stock = Math.max(0, (Number(p.stock) || 0) + delta);
+  db.stockLog.unshift({ at: now(), productId: p.id, name: p.name, delta, after: p.stock, reason: str(reason, 80), by: str(by, 40) });
+  db.stockLog = db.stockLog.slice(0, 1500);
+}
+function orderStock(o, sign, by) {
+  for (const l of o.items) { const p = db.products.find((x) => x.id === l.productId); if (p) stockMove(p, sign * l.qty, (sign < 0 ? 'Venda' : 'Devolução') + ' pedido #' + o.id, by); }
+}
+
+/* ------------------------------------------------------------------ */
+/* Painel (dashboard)                                                   */
+/* ------------------------------------------------------------------ */
+const TZ_MS = 3 * 3600e3; // Maceió (UTC-3)
+const dayKey = (t) => new Date(t - TZ_MS).toISOString().slice(0, 10);
+const SOLD = ['aceito', 'saiu p/ entrega', 'pronto p/ retirada', 'concluído'];
+function dashboard() {
+  const t = now(), today = dayKey(t);
+  const sold = db.orders.filter((o) => SOLD.includes(o.status));
+  const since = (days) => sold.filter((o) => o.at >= t - days * 864e5);
+  const sum = (arr) => Math.round(arr.reduce((a, o) => a + (o.total || 0), 0) * 100) / 100;
+  const pack = (arr) => ({ orders: arr.length, revenue: sum(arr), avg: arr.length ? Math.round(sum(arr) / arr.length * 100) / 100 : 0 });
+  const todayArr = sold.filter((o) => dayKey(o.at) === today);
+  const byDay = [];
+  for (let i = 13; i >= 0; i--) { const k = dayKey(t - i * 864e5); const arr = sold.filter((o) => dayKey(o.at) === k); byDay.push({ day: k, orders: arr.length, revenue: sum(arr) }); }
+  const m30 = since(30), top = {}, pay = {}, mode = {}, hours = Array(24).fill(0), cats = {};
+  for (const o of m30) {
+    pay[o.payment || '—'] = (pay[o.payment || '—'] || 0) + 1;
+    mode[o.mode] = (mode[o.mode] || 0) + 1;
+    hours[new Date(o.at - TZ_MS).getUTCHours()]++;
+    for (const l of o.items) {
+      const x = (top[l.name] = top[l.name] || { name: l.name, qty: 0, revenue: 0 }); x.qty += l.qty; x.revenue += l.unit * l.qty;
+      const p = db.products.find((y) => y.id === l.productId); const c = p ? p.category : 'Outros';
+      cats[c] = (cats[c] || 0) + l.unit * l.qty;
+    }
+  }
+  const prods = db.products.filter((p) => p.active);
+  const low = prods.filter((p) => p.stock > 0 && p.stock <= (p.minStock || 0)).map((p) => ({ id: p.id, name: p.name, stock: p.stock, min: p.minStock }));
+  const out = prods.filter((p) => p.stock <= 0).map((p) => ({ id: p.id, name: p.name }));
+  return {
+    today: pack(todayArr), d7: pack(since(7)), d30: pack(m30),
+    pending: db.orders.filter((o) => o.status === 'novo').length,
+    refusedToday: db.orders.filter((o) => o.status === 'recusado' && dayKey(o.at) === today).length,
+    byDay, top: Object.values(top).sort((a, b) => b.qty - a.qty).slice(0, 10).map((x) => ({ ...x, revenue: Math.round(x.revenue * 100) / 100 })),
+    payment: pay, mode, hours, categories: cats,
+    stock: { products: prods.length, units: prods.reduce((a, p) => a + (p.stock || 0), 0), value: Math.round(prods.reduce((a, p) => a + (p.stock || 0) * (p.price || 0), 0) * 100) / 100,
+      cost: Math.round(prods.reduce((a, p) => a + (p.stock || 0) * (p.cost || 0), 0) * 100) / 100, low, out },
+    moves: db.stockLog.slice(0, 15)
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Fotos dos produtos (Upstash se tiver; senão pasta de dados)          */
+/* ------------------------------------------------------------------ */
+const imgCache = new Map();
+async function imgPut(id, mime, buf) {
+  imgCache.set(id, { mime, buf });
+  if (USE_REDIS) { try { await redisCmd(['SET', UPSTASH_KEY + ':img:' + id, JSON.stringify({ mime, b64: buf.toString('base64') })]); } catch (e) { console.error('foto no Upstash:', e.message); } }
+  try { fs.mkdirSync(path.join(DATA_DIR, 'img'), { recursive: true }); fs.writeFileSync(path.join(DATA_DIR, 'img', id), JSON.stringify({ mime, b64: buf.toString('base64') })); } catch {}
+}
+async function imgGet(id) {
+  if (imgCache.has(id)) return imgCache.get(id);
+  let raw = null;
+  if (USE_REDIS) { try { raw = await redisCmd(['GET', UPSTASH_KEY + ':img:' + id]); } catch {} }
+  if (!raw) { try { raw = fs.readFileSync(path.join(DATA_DIR, 'img', id), 'utf8'); } catch {} }
+  if (!raw) return null;
+  try { const j = JSON.parse(raw); const v = { mime: j.mime, buf: Buffer.from(j.b64, 'base64') }; imgCache.set(id, v); return v; } catch { return null; }
+}
+async function imgDel(id) {
+  imgCache.delete(id);
+  if (USE_REDIS) { try { await redisCmd(['DEL', UPSTASH_KEY + ':img:' + id]); } catch {} }
+  try { fs.unlinkSync(path.join(DATA_DIR, 'img', id)); } catch {}
 }
 
 /* ------------------------------------------------------------------ */
@@ -569,6 +687,8 @@ function createOrder(req, body) {
     id: 'SMK' + String(Date.now()).slice(-5),
     at: now(),
     customer: str(body.name, 60),
+    phone: String(body.phone || '').replace(/\D/g, '').slice(0, 13),
+    status: 'novo',
     mode: delivery ? 'entrega' : 'retirada',
     address: delivery ? str(body.address, 200) : '',
     payment: str(body.payment, 30),
@@ -579,16 +699,9 @@ function createOrder(req, body) {
     fee,
     total: Math.round((subtotal + fee) * 100) / 100
   };
-  if (db.settings.autoStock) {
-    for (const l of lines) {
-      const p = db.products.find((x) => x.id === l.productId); if (p) p.stock = Math.max(0, p.stock - l.qty);
-      if (l.flavorId) { const f = db.flavors.find((x) => x.id === l.flavorId); if (f) f.stock = Math.max(0, f.stock - l.qty); }
-    }
-  }
   db.orders.unshift(order);
-  db.orders = db.orders.slice(0, 300);
+  db.orders = db.orders.slice(0, 3000);
   save();
-  if (db.settings.autoStock) broadcastStore();
   return { status: 200, data: { order } };
 }
 
@@ -672,6 +785,11 @@ async function handleApi(req, res, url) {
   if (p === '/api/chat/stream' && m === 'GET') return chatStream(req, res, url.searchParams.get('sid') || '');
   if (p === '/api/chat/send' && m === 'POST') return reply(chatSend(await readBody(req)));
   if (p === '/api/chat/mod' && m === 'POST') return reply(chatMod(await readBody(req)));
+  if (p === '/api/chat/lists' && m === 'POST') {
+    const b = await readBody(req); const me = sessions.get(str(b.sid, 40));
+    if (!isStaff(me)) return send(res, 403, { error: 'Sem permissão.' });
+    return send(res, 200, chatLists());
+  }
   if (p === '/api/chat/leave' && m === 'POST') {
     const b = await readBody(req); const s = sessions.get(str(b.sid, 40));
     if (s) endSession(s, true);
@@ -681,20 +799,69 @@ async function handleApi(req, res, url) {
   /* --- admin login --- */
   if (p === '/api/admin/login' && m === 'POST') {
     const ip = clientIp(req);
-    if (!ADMIN_PASSWORD) return send(res, 503, { error: 'Login de admin desativado: configure a variável ADMIN_PASSWORD no servidor.' });
-    if (limited('login:' + ip, 6, 10 * 60000)) return send(res, 429, { error: 'Muitas tentativas. Tente de novo em 10 minutos.' });
+    if (limited('login:' + ip, 8, 10 * 60000)) return send(res, 429, { error: 'Muitas tentativas. Tente de novo em 10 minutos.' });
     const b = await readBody(req);
-    if (!checkPassword(b.password)) return send(res, 401, { error: 'Senha incorreta.' });
-    return send(res, 200, { token: signToken() });
+    const u = findUser(b.user);
+    if (!u || !checkPw(b.password, u.pass)) return send(res, 401, { error: 'Login ou senha incorretos.' });
+    return send(res, 200, { token: signToken(u), ...pubUser(u) });
   }
 
   /* --- daqui pra baixo: só admin --- */
   if (p.startsWith('/api/admin/')) {
-    if (!isAdminReq(req)) return send(res, 401, { error: 'Faça login como admin.' });
-    const parts = p.split('/').filter(Boolean); // api admin <res> <id>
-    const resource = parts[2]; const id = parts[3];
+    const me = reqUser(req);
+    if (!me) return send(res, 401, { error: 'Faça login novamente.' });
+    const parts = p.split('/').filter(Boolean); // api admin <res> <id> <sub>
+    const resource = parts[2]; const id = parts[3]; const sub = parts[4];
 
-    if (resource === 'check') return send(res, 200, { ok: true });
+    if (resource === 'check') return send(res, 200, { ok: true, ...pubUser(me) });
+
+    if (resource === 'password' && m === 'POST') { // cada um troca a própria senha
+      const b = await readBody(req);
+      if (!checkPw(b.current, me.pass)) return send(res, 400, { error: 'Senha atual incorreta.' });
+      if (String(b.next || '').length < 6) return send(res, 400, { error: 'A senha nova precisa ter pelo menos 6 caracteres.' });
+      me.pass = hashPw(b.next); me.v = (me.v || 1) + 1; save();
+      return send(res, 200, { token: signToken(me) });
+    }
+
+    /* --- pedidos dos clientes: admin e funcionário --- */
+    if (resource === 'orders' && m === 'GET') {
+      return send(res, 200, { orders: db.orders.slice(0, url.searchParams.get('all') ? 3000 : 150), pending: db.orders.filter((o) => o.status === 'novo').length });
+    }
+    if (resource === 'orders' && m === 'POST' && id) {
+      const b = await readBody(req);
+      const o = db.orders.find((x) => x.id === id);
+      if (!o) return send(res, 404, { error: 'Pedido não encontrado.' });
+      const act = str(b.action, 20), who = me.name || me.user;
+      const next = { aceitar: 'aceito', recusar: 'recusado', saiu: 'saiu p/ entrega', pronto: 'pronto p/ retirada', concluir: 'concluído' }[act];
+      if (!next) return send(res, 400, { error: 'Ação inválida.' });
+      if (act === 'aceitar' && o.status !== 'novo') return send(res, 409, { error: `Esse pedido já foi ${o.status} por ${o.acceptedBy || o.refusedBy || 'outra pessoa'}.` });
+      if (act === 'recusar' && !['novo', 'aceito'].includes(o.status)) return send(res, 409, { error: `Esse pedido já está ${o.status}.` });
+      if (['saiu', 'pronto', 'concluir'].includes(act) && (o.status === 'novo' || o.status === 'recusado')) return send(res, 409, { error: 'Aceite o pedido primeiro.' });
+      if (act === 'aceitar') { orderStock(o, -1, who); o.acceptedAt = now(); o.acceptedBy = who; }
+      if (act === 'recusar') { if (o.status === 'aceito') orderStock(o, +1, who); o.refusedAt = now(); o.refusedBy = who; o.refuseReason = str(b.reason, 120); }
+      if (act === 'concluir') o.doneAt = now();
+      o.status = next; o.updatedBy = who;
+      save(); if (act === 'aceitar' || act === 'recusar') broadcastStore();
+      return send(res, 200, { order: o });
+    }
+
+    // daqui pra baixo: só os admins (karen, juninho, madsondanilo)
+    if (me.role !== 'admin') return send(res, 403, { error: 'Só os admins podem fazer isso.' });
+
+    if (resource === 'dashboard' && m === 'GET') return send(res, 200, dashboard());
+    if (resource === 'stock') {
+      if (m === 'GET') return send(res, 200, { log: db.stockLog.slice(0, 400) });
+      if (m === 'POST' && id) {
+        const b = await readBody(req); const pr = db.products.find((x) => x.id === id);
+        if (!pr) return send(res, 404, { error: 'Produto não encontrado.' });
+        const q = int(b.qty, 0), op = str(b.op, 10);
+        const delta = op === 'in' ? q : op === 'out' ? -q : op === 'set' ? q - (pr.stock || 0) : 0;
+        if (!delta) return send(res, 400, { error: 'Informe a quantidade.' });
+        stockMove(pr, delta, b.reason || (op === 'in' ? 'Entrada' : op === 'out' ? 'Saída' : 'Ajuste'), me.name || me.user);
+        save(); broadcastStore();
+        return send(res, 200, { product: pr });
+      }
+    }
 
     if (resource === 'products') {
       if (m === 'POST' && !id) {
@@ -706,14 +873,30 @@ async function handleApi(req, res, url) {
       }
       const idx = db.products.findIndex((x) => x.id === id);
       if (idx < 0) return send(res, 404, { error: 'Produto não encontrado.' });
+      if (sub === 'photo') {
+        const pr = db.products[idx];
+        if (m === 'DELETE') { await imgDel(pr.id); pr.image = ''; save(); broadcastStore(); return send(res, 200, { product: pr }); }
+        if (m === 'POST') {
+          const b = await readBody(req, 4 * 1024 * 1024);
+          const mm = String(b.data || '').match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+          if (!mm) return send(res, 400, { error: 'Foto inválida. Use JPG, PNG ou WEBP.' });
+          const buf = Buffer.from(mm[2], 'base64');
+          if (buf.length > 1.5 * 1024 * 1024) return send(res, 413, { error: 'Foto muito grande.' });
+          await imgPut(pr.id, mm[1], buf); pr.image = '/pimg/' + pr.id + '?v=' + now(); save(); broadcastStore();
+          return send(res, 200, { product: pr });
+        }
+      }
       if (m === 'PUT') {
         const b = await readBody(req);
-        db.products[idx] = cleanProduct(b, db.products[idx]);
+        const oldStock = db.products[idx].stock;
+        const b2 = Object.assign({}, b); delete b2.stock;
+        db.products[idx] = cleanProduct(b2, db.products[idx]);
+        if ('stock' in b) { const ns = int(b.stock, oldStock); if (ns !== oldStock) stockMove(db.products[idx], ns - oldStock, 'Ajuste', me.name || me.user); }
         if (!db.categories.includes(db.products[idx].category)) db.categories.push(db.products[idx].category);
         save(); broadcastStore();
         return send(res, 200, { product: db.products[idx] });
       }
-      if (m === 'DELETE') { db.products.splice(idx, 1); save(); broadcastStore(); return send(res, 200, { ok: true }); }
+      if (m === 'DELETE') { imgDel(db.products[idx].id); db.products.splice(idx, 1); save(); broadcastStore(); return send(res, 200, { ok: true }); }
     }
 
     if (resource === 'reorder' && m === 'POST') {
@@ -760,18 +943,11 @@ async function handleApi(req, res, url) {
     }
 
     if (resource === 'orders') {
-      if (m === 'GET') return send(res, 200, { orders: db.orders.slice(0, 100) });
       if (m === 'DELETE') { db.orders = []; save(); return send(res, 200, { ok: true }); }
     }
 
     if (resource === 'chat') {
-      if (m === 'GET') {
-        const mutes = Object.entries(db.chat.mutes)
-          .filter(([, v]) => v.until === 0 || v.until > now())
-          .map(([k, v]) => ({ uid: k, nick: v.nick, until: v.until, by: v.by, reason: v.reason }));
-        const mods = Object.entries(db.chat.mods).map(([k, v]) => ({ uid: k, nick: v }));
-        return send(res, 200, { bans: db.chat.bans, mutes, mods, online: onlineList().length });
-      }
+      if (m === 'GET') return send(res, 200, chatLists());
       if (m === 'POST') {
         const b = await readBody(req);
         const target = str(b.uid, 40);
@@ -783,7 +959,7 @@ async function handleApi(req, res, url) {
           return send(res, 200, { ok: true });
         }
         if (b.action === 'demote') {
-          delete db.chat.mods[target]; save();
+          delete db.chat.mods[target]; delete db.chat.subs[target]; save();
           for (const s of sessions.values()) if (s.uid === target) { s.role = 'user'; sendTo(s, 'me', { role: 'user' }); }
           broadcastPresence();
           return send(res, 200, { ok: true });
@@ -802,7 +978,7 @@ async function handleApi(req, res, url) {
     if (resource === 'restore' && m === 'POST') {
       const b = await readBody(req, 2 * 1024 * 1024);
       if (!b || !Array.isArray(b.products)) return send(res, 400, { error: 'Arquivo de backup inválido.' });
-      db = normalizeDb(b); save(); broadcastStore();
+      const keepUsers = db.users; db = normalizeDb(b); if (!Array.isArray(b.users) || !b.users.length) db.users = keepUsers; save(); broadcastStore();
       return send(res, 200, { ok: true });
     }
 
@@ -820,6 +996,13 @@ const server = http.createServer(async (req, res) => {
   try { url = new URL(req.url, 'http://localhost'); } catch { return send(res, 400, 'URL inválida'); }
   try {
     if (url.pathname.startsWith('/api/')) return await handleApi(req, res, url);
+    const pm = url.pathname.match(/^\/pimg\/([A-Za-z0-9_]+)$/);
+    if (pm) {
+      const img = await imgGet(pm[1]);
+      if (!img) { res.writeHead(404); return res.end(); }
+      res.writeHead(200, { 'Content-Type': img.mime, 'Content-Length': img.buf.length, 'Cache-Control': 'public, max-age=31536000, immutable' });
+      return res.end(img.buf);
+    }
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Método não permitido');
     serveStatic(req, res, url.pathname);
   } catch (e) {

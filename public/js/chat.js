@@ -1,5 +1,6 @@
 /* =========================================================
-   SESSION BEACH — Bate-papo global (SSE)
+   SMOKE — Bate-papo global (SSE)
+   Coroas: 👑 ouro = admin (equipe logada) • prata = moderador (silencia e bane) • bronze = sub-moderador (só silencia)
    ========================================================= */
 (function () {
   'use strict';
@@ -17,19 +18,27 @@
   const COLORS = ['#ffd23f', '#19d3c5', '#ff7eb6', '#7fb7ff', '#ff9a3c', '#8bd450', '#c79bff', '#ff6b6b'];
   const colorOf = (n) => { let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
   const fmtTime = (t) => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-  const roleIcon = (r) => (r === 'admin' ? '<span class="crown" title="Admin">👑</span>' : r === 'mod' ? '<span title="Moderador">🛡️</span>' : '');
+  const roleIcon = (r) => (r === 'admin' ? '<span class="crown c-gold" title="Admin">👑</span>' : r === 'mod' ? '<span class="crown c-silver" title="Moderador">👑</span>' : r === 'submod' ? '<span class="crown c-bronze" title="Sub-moderador">👑</span>' : '');
+  const RANK = { user: 0, submod: 1, mod: 2, admin: 3 };
+  const roleTxt = (r) => (r === 'admin' ? '👑 conectado como admin' : r === 'mod' ? '🥈 conectado como moderador' : r === 'submod' ? '🥉 conectado como sub-moderador' : 'conectado como ' + (state.me ? state.me.nick : ''));
+  function staffUi() {
+    const r = state.me ? state.me.role : 'user';
+    $('#clearChat').classList.toggle('hidden', r !== 'admin');
+    $('#announceWrap').classList.toggle('hidden', r !== 'admin');
+    $('#chatLists').classList.toggle('hidden', !RANK[r]);
+  }
 
   $('#nickInput').value = localStorage.getItem('sb_nick') || '';
 
   function updateAdminHint() {
-    $('#joinAdminHint').innerHTML = SB.isAdmin
-      ? '👑 Você está logado como <b>admin</b> — vai entrar com a coroa.'
-      : 'É o dono? <a href="#admin" style="color:var(--yellow)">Entre como admin 👑</a>';
+    $('#joinAdminHint').innerHTML = SB.isTeam
+      ? `👑 Você está logado(a) como <b>${esc((SB.team && SB.team.name) || 'equipe')}</b> — vai entrar com a coroa de admin.`
+      : 'É da equipe? <a href="#admin" style="color:var(--yellow)">Entre com seu login 🔐</a>';
   }
   SB.listeners.admin.push(() => {
     updateAdminHint();
     // se logou/deslogou como admin com o chat aberto, reconecta com o novo cargo
-    if (state.me && ((SB.isAdmin && state.me.role !== 'admin') || (!SB.isAdmin && state.me.role === 'admin'))) {
+    if (state.me && ((SB.isTeam && state.me.role !== 'admin') || (!SB.isTeam && state.me.role === 'admin'))) {
       rejoin();
     }
   });
@@ -78,9 +87,8 @@
       setMuted(d.me.muted);
       $('#chatJoin').classList.add('hidden');
       $('#chatRoom').classList.remove('hidden');
-      $('#chatStatus').textContent = d.me.role === 'admin' ? '👑 conectado como admin' : d.me.role === 'mod' ? '🛡️ conectado como moderador' : 'conectado como ' + d.me.nick;
-      $('#clearChat').classList.toggle('hidden', d.me.role !== 'admin');
-      $('#announceWrap').classList.toggle('hidden', d.me.role !== 'admin');
+      $('#chatStatus').textContent = roleTxt(d.me.role);
+      staffUi();
       $('#chatMsgs').innerHTML = '';
       d.history.forEach((m) => addMsg(m, false));
       renderUsers(d.online);
@@ -95,9 +103,10 @@
       if ('muted' in d) setMuted(d.muted);
       if (d.role) {
         state.me.role = d.role;
-        $('#chatStatus').textContent = d.role === 'mod' ? '🛡️ conectado como moderador' : 'conectado como ' + state.me.nick;
-        if (d.role === 'mod') SB.toast('🛡️ Você recebeu poder de moderador!', 'ok');
-        if (d.role === 'user') SB.toast('Seu poder de moderador foi removido.');
+        $('#chatStatus').textContent = roleTxt(d.role); staffUi();
+        if (d.role === 'mod') SB.toast('🥈 Você agora é MODERADOR do bate-papo!', 'ok');
+        if (d.role === 'submod') SB.toast('🥉 Você agora é SUB-MODERADOR do bate-papo!', 'ok');
+        if (d.role === 'user') SB.toast('Seu poder no bate-papo foi removido.');
       }
     });
     es.addEventListener('kicked', (ev) => {
@@ -161,7 +170,7 @@
       el.textContent = m.text;
     } else {
       const mine = state.me && m.sid === state.me.sid;
-      const canDel = state.me && (state.me.role === 'admin' || (state.me.role === 'mod' && m.role !== 'admin'));
+      const canDel = state.me && (state.me.role === 'admin' || (state.me.role === 'mod' && (RANK[m.role] || 0) < RANK.mod));
       el.className = m.type === 'announce' ? 'announce' : `msg ${mine ? 'mine' : ''} r-${m.role}-msg`;
       el.innerHTML = `
         <span class="who r-${esc(m.role)}" data-sid="${esc(m.sid)}" data-nick="${esc(m.nick)}">${roleIcon(m.role)}${m.type === 'announce' ? '📢 ' : ''}${esc(m.nick)}</span><span class="time">${fmtTime(m.at)}</span>
@@ -256,12 +265,12 @@
     const u = state.online.find((x) => x.sid === sid);
     const me = state.me;
     const isMe = me && sid === me.sid;
-    const staff = me && (me.role === 'admin' || me.role === 'mod');
+    const myRank = me ? RANK[me.role] || 0 : 0;
     const role = u ? u.role : null;
     let actions = '';
     if (!u) actions = '<p class="muted" style="text-align:center">Esse usuário não está mais online.</p>';
     else if (isMe) actions = '<p class="muted" style="text-align:center">Esse é você 😎</p>';
-    else if (staff && role !== 'admin' && !(me.role === 'mod' && role === 'mod')) {
+    else if (myRank > 0 && myRank > (RANK[role] || 0)) {
       actions = `
         <input id="umReason" maxlength="120" placeholder="Motivo (opcional)" />
         <h4 style="margin:6px 0 0">🔇 Silenciar</h4>
@@ -272,13 +281,18 @@
           <button class="btn btn-sm btn-ghost" data-a="mute" data-min="120">2 horas</button>
           <button class="btn btn-sm btn-ghost" data-a="mute" data-min="0">Permanente</button>
         </div>
-        <button class="btn btn-ghost" data-a="kick">👢 Expulsar do chat</button>
-        <button class="btn btn-danger" data-a="ban">⛔ Banir do bate-papo</button>
-        ${me.role === 'admin' ? (role === 'mod'
-          ? '<button class="btn btn-outline" data-a="demote">Remover poder de moderador</button>'
-          : '<button class="btn btn-yellow" data-a="promote">🛡️ Dar poder de moderador</button>') : ''}`;
+        ${myRank >= RANK.mod ? `<button class="btn btn-ghost" data-a="kick">👢 Expulsar do chat</button>
+        <button class="btn btn-danger" data-a="ban">⛔ Banir do bate-papo</button>` : '<p class="muted small" style="text-align:center">🥉 Sub-moderador pode só silenciar.</p>'}
+        ${me.role === 'admin' ? `<h4 style="margin:8px 0 0">👑 Dar poder</h4>
+        <div class="mute-opts">
+          ${role !== 'mod' ? '<button class="btn btn-sm btn-ghost pw-silver" data-a="promote"><i class="crown c-silver">👑</i> Moderador</button>' : ''}
+          ${role !== 'submod' ? '<button class="btn btn-sm btn-ghost pw-bronze" data-a="promote_sub"><i class="crown c-bronze">👑</i> Sub-moderador</button>' : ''}
+          ${role === 'mod' || role === 'submod' ? '<button class="btn btn-sm btn-outline" data-a="demote">Tirar o poder</button>' : ''}
+        </div>
+        <p class="muted small">Moderador (coroa prata): silencia, expulsa e bane. Sub-moderador (coroa bronze): só silencia.</p>` : ''}`;
     } else if (role === 'admin') actions = '<p class="muted" style="text-align:center">👑 Administrador da Smoke</p>';
-    else if (role === 'mod') actions = '<p class="muted" style="text-align:center">🛡️ Moderador do bate-papo</p>';
+    else if (role === 'mod') actions = '<p class="muted" style="text-align:center">🥈 Moderador do bate-papo</p>';
+    else if (role === 'submod') actions = '<p class="muted" style="text-align:center">🥉 Sub-moderador do bate-papo</p>';
 
     SB.openModal(`
       <div class="user-menu">
@@ -301,6 +315,33 @@
       }));
     });
   }
+
+  /* ---------- lista de banidos e silenciados (admin, moderador e sub-moderador) ---------- */
+  async function openLists() {
+    let d; try { d = await SB.api('/api/chat/lists', { method: 'POST', body: { sid: state.sid } }); } catch (e) { SB.toast(e.message, 'bad'); return; }
+    const r = RANK[state.me.role] || 0;
+    const until = (m) => (m.until === 0 ? 'permanente' : 'até ' + fmtTime(m.until));
+    SB.openModal(`
+      <div class="modal-body chat-lists">
+        <h3>🔇 Silenciados (${d.mutes.length})</h3>
+        <ul class="adm-list">${d.mutes.map((m) => `<li><span><b>${esc(m.nick)}</b><small>${until(m)} • por ${esc(m.by || '—')}${m.reason ? ' • ' + esc(m.reason) : ''}</small></span><button class="btn btn-sm btn-ghost" data-um="${esc(m.uid)}">🔊 Liberar</button></li>`).join('') || '<li class="muted">Ninguém silenciado.</li>'}</ul>
+        <h3>⛔ Banidos (${d.bans.length})</h3>
+        <ul class="adm-list">${d.bans.map((b) => `<li><span><b>${esc(b.nick)}</b><small>por ${esc(b.by || '—')}${b.reason ? ' • ' + esc(b.reason) : ''} • ${new Date(b.at).toLocaleDateString('pt-BR')}</small></span>${r >= RANK.mod ? `<button class="btn btn-sm btn-ghost" data-ub="${esc(b.id)}">Desbanir</button>` : ''}</li>`).join('') || '<li class="muted">Ninguém banido.</li>'}</ul>
+        <h3>👑 Equipe do chat</h3>
+        <ul class="adm-list">${d.mods.map((x) => `<li><span>${roleIcon(x.level)} <b>${esc(x.nick)}</b><small>${x.level === 'mod' ? 'Moderador' : 'Sub-moderador'}</small></span></li>`).join('') || '<li class="muted">Nenhum moderador ainda.</li>'}</ul>
+        <button class="btn btn-ghost btn-block" data-close>Fechar</button>
+      </div>`, (m) => {
+      m.addEventListener('click', async (e) => {
+        const um = e.target.closest('[data-um]'), ub = e.target.closest('[data-ub]'); if (!um && !ub) return;
+        try {
+          if (um) await mod('unmute', undefined, { uid: um.dataset.um });
+          else await mod('unban', undefined, { banId: ub.dataset.ub });
+          SB.toast('Feito ✅', 'ok'); SB.closeModal(); openLists();
+        } catch (err) { SB.toast(err.message, 'bad'); }
+      });
+    });
+  }
+  $('#chatLists').addEventListener('click', openLists);
 
   $('#clearChat').addEventListener('click', async () => {
     if (!(await SB.confirm('Apagar todas as mensagens do bate-papo?', 'Limpar'))) return;

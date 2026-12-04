@@ -1,5 +1,5 @@
 /* =========================================================
-   SESSION BEACH — Painel admin
+   SMOKE — Painel admin (dashboard, bebidas, estoque, loja, pedidos, bate-papo)
    ========================================================= */
 (function () {
   'use strict';
@@ -11,25 +11,28 @@
     e.preventDefault();
     $('#loginErr').textContent = '';
     try {
-      const r = await SB.api('/api/admin/login', { method: 'POST', body: { password: $('#adminPass').value } });
+      const r = await SB.api('/api/admin/login', { method: 'POST', body: { user: $('#adminUser').value, password: $('#adminPass').value } });
       $('#adminPass').value = '';
-      SB.setAdmin(r.token);
-      SB.toast('👑 Bem-vindo, admin!', 'ok');
+      SB.setAdmin(r.token, r);
+      SB.toast(r.role === 'admin' ? `👑 Bem-vindo(a), ${r.name}!` : `📋 Bem-vindo(a), ${r.name}! Os pedidos chegam aqui.`, 'ok');
+      location.hash = '#pedidos'; // abre direto a tela de receber pedidos
     } catch (err) { $('#loginErr').textContent = err.message; }
   });
-  $('#logoutBtn').addEventListener('click', () => { SB.setAdmin(''); SB.toast('Você saiu do modo admin'); });
+  $('#logoutBtn').addEventListener('click', () => { SB.setAdmin(''); SB.toast('Você saiu da conta da equipe'); });
 
   function showPanel() {
-    $('#adminLogin').classList.toggle('hidden', SB.isAdmin);
+    $('#adminLogin').classList.toggle('hidden', SB.isTeam);
     $('#adminPanel').classList.toggle('hidden', !SB.isAdmin);
-    if (SB.isAdmin) renderPanel();
+    if (SB.isTeam && !SB.isAdmin && location.hash === '#admin') { location.hash = '#pedidos'; return; }
+    if (SB.isAdmin) { $('#whoAmI').textContent = SB.team && SB.team.name ? '• ' + SB.team.name : ''; renderPanel(); if (currentTab === 'dash') loadDash(); if (currentTab === 'estoque') loadStock(); }
   }
   SB.listeners.admin.push(showPanel);
   SB.listeners.store.push(() => { if (SB.isAdmin && location.hash === '#admin') renderPanel(true); });
   document.addEventListener('sb:route', (e) => { if (e.detail === 'admin') { showPanel(); if (SB.isAdmin && currentTab === 'pedidos') loadOrders(); if (SB.isAdmin && currentTab === 'chatadm') loadChatAdm(); } });
+  SB.listeners.store.push(() => { if (SB.isAdmin && location.hash === '#admin' && currentTab === 'estoque' && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#stkList'))) renderStock(); });
 
   /* ---------- Abas ---------- */
-  let currentTab = 'produtos';
+  let currentTab = 'dash';
   $('#adminTabs').addEventListener('click', (e) => {
     const b = e.target.closest('[data-tab]'); if (!b) return;
     currentTab = b.dataset.tab;
@@ -38,6 +41,8 @@
     if (currentTab === 'pedidos') loadOrders();
     if (currentTab === 'chatadm') loadChatAdm();
     if (currentTab === 'loja') renderSettings();
+    if (currentTab === 'dash') loadDash();
+    if (currentTab === 'estoque') loadStock();
   });
 
   function renderPanel(fromStore) {
@@ -145,7 +150,17 @@
           <label>Preço promocional<input name="promoPrice" type="number" step="0.01" min="0" value="${p.promoPrice == null ? '' : p.promoPrice}" placeholder="opcional" /></label>
           <label>Estoque<input name="stock" type="number" min="0" value="${p.stock}" /></label>
           <label>Cor do drink<input name="color" type="color" value="${esc(p.color)}" /></label>
-          <label class="full">Foto (link da imagem, opcional)<input name="image" value="${esc(p.image)}" placeholder="https://..." /></label>
+          ${isNew ? '<p class="full muted small">📷 Depois de salvar, abra o produto de novo para colocar a foto.</p>' : `<div class="full photo-box">
+            <div class="photo-prev" id="pePrev">${p.image ? `<img src="${esc(p.image)}" alt="">` : SB.cupSVG(p.color)}</div>
+            <div class="photo-btns">
+              <b>📷 Foto do produto</b>
+              <small class="muted">Sem foto, aparece o copo desenhado (o padrão).</small>
+              <label class="btn btn-sm btn-yellow">Escolher foto<input type="file" id="peFile" accept="image/*" hidden /></label>
+              ${p.image ? '<button type="button" class="btn btn-sm btn-ghost" id="peNoPhoto">Remover foto</button>' : ''}
+            </div>
+          </div>`}
+          <label>Custo (R$)<input name="cost" type="number" step="0.01" min="0" value="${p.cost == null ? '' : p.cost}" placeholder="opcional" /></label>
+          <label>Avisar estoque baixo em<input name="minStock" type="number" min="0" value="${p.minStock == null ? 5 : p.minStock}" /></label>
           <label class="full">Opções (uma por linha: <code>Grupo: Opção=preço extra | Opção=preço</code>)<textarea name="options" rows="3" maxlength="1200" placeholder="Tamanho do copo: 550 ml=0 | 770 ml=3">${esc((p.options || []).map((g) => g.name + ': ' + g.choices.map((c) => c.label + '=' + c.price).join(' | ')).join('\n'))}</textarea></label>
           <label class="check"><input type="checkbox" name="needsIce" ${p.needsIce ? 'checked' : ''} /> Cliente escolhe gelo de sabor</label>
           <label class="check"><input type="checkbox" name="active" ${p.active ? 'checked' : ''} /> Ativo no cardápio</label>
@@ -166,6 +181,28 @@
         const o = document.createElement('option'); o.textContent = n; o.selected = true;
         form.category.insertBefore(o, form.category.lastElementChild);
       });
+      // foto: diminui no próprio celular antes de enviar (fica leve e rápida)
+      const file = $('#peFile', m);
+      if (file) file.addEventListener('change', async () => {
+        const f = file.files[0]; if (!f) return;
+        try {
+          SB.toast('Enviando foto…');
+          const data = await shrink(f, 900);
+          const r = await SB.api('/api/admin/products/' + p.id + '/photo', { method: 'POST', body: { data } });
+          const i = SB.store.products.findIndex((x) => x.id === p.id); if (i >= 0) SB.store.products[i] = r.product;
+          p.image = r.product.image; $('#pePrev', m).innerHTML = `<img src="${esc(p.image)}" alt="">`;
+          SB.renderAll(); SB.toast('📷 Foto salva!', 'ok');
+        } catch (err) { SB.toast(err.message, 'bad'); }
+      });
+      const np = $('#peNoPhoto', m);
+      if (np) np.addEventListener('click', async () => {
+        try {
+          const r = await SB.api('/api/admin/products/' + p.id + '/photo', { method: 'DELETE' });
+          const i = SB.store.products.findIndex((x) => x.id === p.id); if (i >= 0) SB.store.products[i] = r.product;
+          p.image = ''; $('#pePrev', m).innerHTML = SB.cupSVG(p.color); np.remove();
+          SB.renderAll(); SB.toast('Foto removida — voltou o copo padrão', 'ok');
+        } catch (err) { SB.toast(err.message, 'bad'); }
+      });
       const del = $('#peDel', m);
       if (del) del.addEventListener('click', async () => {
         if (!(await SB.confirm(`Remover "${p.name}"?`, 'Remover'))) return;
@@ -177,7 +214,7 @@
         const body = {
           name: form.name.value, description: form.description.value, category: form.category.value === '__new' ? cats[0] : form.category.value,
           emoji: form.emoji.value, price: form.price.value, promoPrice: form.promoPrice.value === '' ? null : form.promoPrice.value,
-          stock: form.stock.value, color: form.color.value, image: form.image.value,
+          stock: form.stock.value, color: form.color.value, cost: form.cost.value, minStock: form.minStock.value,
           needsIce: form.needsIce.checked, active: form.active.checked, featured: form.featured.checked, options: form.options.value
         };
         try {
@@ -197,6 +234,100 @@
     });
   }
   SB.editProduct = editProduct;
+
+  function shrink(file, max) {
+    return new Promise((resolve, reject) => {
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => {
+        const k = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        let d = c.toDataURL('image/webp', 0.82); if (!d.startsWith('data:image/webp')) d = c.toDataURL('image/jpeg', 0.84);
+        resolve(d);
+      };
+      img.onerror = () => reject(new Error('Não consegui abrir essa imagem.'));
+      img.src = url;
+    });
+  }
+
+  /* ---------- 📊 Painel (dashboard) ---------- */
+  const bars = (rows, key, fmt) => { const max = Math.max(1, ...rows.map((r) => r[key])); return rows.map((r) => `<div class="bar-row"><span>${esc(r.label)}</span><i><b style="width:${Math.round(r[key] / max * 100)}%"></b></i><em>${fmt(r[key])}</em></div>`).join(''); };
+  async function loadDash() {
+    let d; try { d = await SB.api('/api/admin/dashboard'); } catch (err) { $('#dashBox').innerHTML = `<p class="err">${esc(err.message)}</p>`; return; }
+    const k = (t, v, sub, cls = '') => `<div class="kpi ${cls}"><small>${t}</small><b>${v}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
+    const days = d.byDay.map((x) => ({ label: x.day.slice(8, 10) + '/' + x.day.slice(5, 7), revenue: x.revenue, orders: x.orders }));
+    const maxD = Math.max(1, ...days.map((x) => x.revenue));
+    const ent = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]);
+    $('#dashBox').innerHTML = `
+      <div class="kpis">
+        ${k('Vendas hoje', BRL(d.today.revenue), d.today.orders + ' pedido(s)', 'hl')}
+        ${k('Últimos 7 dias', BRL(d.d7.revenue), d.d7.orders + ' pedido(s)')}
+        ${k('Últimos 30 dias', BRL(d.d30.revenue), d.d30.orders + ' pedido(s)')}
+        ${k('Ticket médio (30 dias)', BRL(d.d30.avg), '')}
+        ${k('Aguardando aceitar', d.pending, d.pending ? '<a href="#pedidos">abrir pedidos →</a>' : 'tudo em dia', d.pending ? 'warn' : '')}
+        ${k('Recusados hoje', d.refusedToday, '')}
+      </div>
+      <div class="dash-grid">
+        <div class="adm-card wide"><h3>📈 Vendas por dia (14 dias)</h3>
+          <div class="col-chart">${days.map((x) => `<div class="col" title="${esc(x.label)}: ${BRL(x.revenue)} • ${x.orders} pedido(s)"><i style="height:${Math.round(x.revenue / maxD * 100)}%"></i><small>${esc(x.label.slice(0, 2))}</small></div>`).join('')}</div></div>
+        <div class="adm-card"><h3>🏆 Mais vendidos (30 dias)</h3>${d.top.length ? bars(d.top.map((x) => ({ label: x.name, qty: x.qty })), 'qty', (v) => v + ' un') : '<p class="muted">Sem vendas ainda.</p>'}</div>
+        <div class="adm-card"><h3>🗂️ Por categoria (30 dias)</h3>${ent(d.categories).length ? bars(ent(d.categories).map(([label, v]) => ({ label, v })), 'v', BRL) : '<p class="muted">Sem vendas ainda.</p>'}</div>
+        <div class="adm-card"><h3>💳 Pagamento</h3>${ent(d.payment).length ? bars(ent(d.payment).map(([label, v]) => ({ label, v })), 'v', (v) => v + 'x') : '<p class="muted">—</p>'}
+          <h3 style="margin-top:16px">🛵 Entrega x retirada</h3>${ent(d.mode).length ? bars(ent(d.mode).map(([label, v]) => ({ label: label === 'entrega' ? 'Entrega' : 'Retirada', v })), 'v', (v) => v + 'x') : '<p class="muted">—</p>'}</div>
+        <div class="adm-card"><h3>🕒 Horários de pico (30 dias)</h3><div class="col-chart small">${d.hours.map((v, h) => `<div class="col" title="${h}h: ${v} pedido(s)"><i style="height:${Math.round(v / Math.max(1, ...d.hours) * 100)}%"></i><small>${h % 3 === 0 ? h : ''}</small></div>`).join('')}</div></div>
+        <div class="adm-card"><h3>📦 Estoque</h3>
+          <div class="kpis mini">${k('Produtos ativos', d.stock.products)}${k('Unidades', d.stock.units)}${k('Valor em estoque', BRL(d.stock.value), d.stock.cost ? 'custo ' + BRL(d.stock.cost) : '')}</div>
+          ${d.stock.out.length ? `<p class="bad-txt">⛔ Esgotados: ${d.stock.out.map((x) => esc(x.name)).join(', ')}</p>` : ''}
+          ${d.stock.low.length ? `<p class="warn-txt">⚠️ Acabando: ${d.stock.low.map((x) => `${esc(x.name)} (${x.stock})`).join(', ')}</p>` : '<p class="muted small">Nenhum produto com estoque baixo.</p>'}
+          <button class="btn btn-sm btn-outline" data-goto="estoque">Abrir controle de estoque</button></div>
+        <div class="adm-card"><h3>🧾 Últimas movimentações</h3>${d.moves.length ? d.moves.map(moveRow).join('') : '<p class="muted">Nenhuma ainda.</p>'}</div>
+      </div>`;
+  }
+  $('#dashBox').addEventListener('click', (e) => { const b = e.target.closest('[data-goto]'); if (b) $(`#adminTabs [data-tab="${b.dataset.goto}"]`).click(); });
+  const when = (t) => new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  function moveRow(x) { return `<div class="mv"><b class="${x.delta > 0 ? 'ok-txt' : 'bad-txt'}">${x.delta > 0 ? '+' : ''}${x.delta}</b><span>${esc(x.name)}<small>${esc(x.reason)} • ${esc(x.by || '')} • ${when(x.at)}</small></span><em>${x.after}</em></div>`; }
+
+  /* ---------- 📦 Estoque ---------- */
+  let stkQ = '', stkF = '';
+  $('#stkSearch').addEventListener('input', (e) => { stkQ = e.target.value.toLowerCase(); renderStock(); });
+  $('#stkFilter').addEventListener('change', (e) => { stkF = e.target.value; renderStock(); });
+  async function loadStock() {
+    renderStock();
+    try { const r = await SB.api('/api/admin/stock'); $('#stkLog').innerHTML = r.log.length ? r.log.slice(0, 120).map(moveRow).join('') : '<p class="muted">Nenhuma movimentação ainda. As vendas aceitas na tela de pedidos dão baixa sozinhas.</p>'; } catch {}
+  }
+  function renderStock() {
+    const ps = SB.store.products;
+    const low = (p) => p.stock > 0 && p.stock <= (p.minStock || 0);
+    $('#stkSum').innerHTML = `<span>📦 <b>${ps.reduce((a, p) => a + (p.stock || 0), 0)}</b> unidades</span><span>⚠️ <b>${ps.filter(low).length}</b> acabando</span><span>⛔ <b>${ps.filter((p) => p.stock <= 0).length}</b> esgotados</span><span>💰 <b>${BRL(ps.reduce((a, p) => a + (p.stock || 0) * (p.price || 0), 0))}</b> em estoque</span>`;
+    let html = '';
+    for (const c of SB.store.categories) {
+      const list = ps.filter((p) => p.category === c && (!stkQ || p.name.toLowerCase().includes(stkQ)) && (!stkF || (stkF === 'low' ? low(p) : p.stock <= 0)));
+      if (!list.length) continue;
+      html += `<h4 class="stk-cat">${esc(c)}</h4>` + list.map((p) => `
+        <div class="stk-row ${p.stock <= 0 ? 'out' : low(p) ? 'low' : ''}" data-id="${esc(p.id)}">
+          <div class="stk-name"><b>${esc(p.emoji || '')} ${esc(p.name)}</b><small>${p.stock <= 0 ? '⛔ esgotado' : low(p) ? '⚠️ acabando (mín. ' + p.minStock + ')' : 'mín. ' + (p.minStock || 0)}</small></div>
+          <div class="stk-qty">${p.stock}</div>
+          <div class="stk-ctrl">
+            <input type="number" min="0" inputmode="numeric" placeholder="qtd" class="stk-in" />
+            <button class="btn btn-sm btn-wpp" data-op="in" title="Entrada">+ Entrada</button>
+            <button class="btn btn-sm btn-ghost" data-op="out" title="Saída/perda">− Saída</button>
+            <button class="btn btn-sm btn-ghost" data-op="set" title="Definir quantidade exata">= Ajustar</button>
+          </div>
+        </div>`).join('');
+    }
+    $('#stkList').innerHTML = html || '<p class="muted">Nenhum produto.</p>';
+  }
+  $('#stkList').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-op]'); if (!b) return;
+    const row = b.closest('.stk-row'), qty = Number(row.querySelector('.stk-in').value);
+    if (!(qty >= 0) || (b.dataset.op !== 'set' && !qty)) { SB.toast('Digite a quantidade', 'bad'); row.querySelector('.stk-in').focus(); return; }
+    const reason = b.dataset.op === 'out' ? (prompt('Motivo da saída (ex.: perda, consumo, quebra):', 'Perda') || 'Saída') : undefined;
+    try {
+      const r = await SB.api('/api/admin/stock/' + row.dataset.id, { method: 'POST', body: { op: b.dataset.op, qty, reason } });
+      const i = SB.store.products.findIndex((x) => x.id === r.product.id); if (i >= 0) SB.store.products[i] = r.product;
+      SB.toast(`📦 ${r.product.name}: agora ${r.product.stock}`, 'ok'); SB.renderAll(); renderStock(); loadStock();
+    } catch (err) { SB.toast(err.message, 'bad'); }
+  });
   $('#addProduct').addEventListener('click', () => editProduct(null));
   $('#quickAddProduct').addEventListener('click', () => editProduct(null));
 

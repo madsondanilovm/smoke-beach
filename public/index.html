@@ -55,7 +55,9 @@
       <a href="#sobre" data-link>Sobre nós</a>
       <a href="#contato" data-link>Contato</a>
       <a href="#chat" data-link class="nav-chat">Bate-papo <span class="dot-live"></span></a>
+      <a href="#pedidos" data-link class="nav-orders hidden" id="navOrders">📋 Pedidos <b class="nav-pend hidden" id="navPend">0</b></a>
       <a href="#admin" data-link class="nav-admin hidden" id="navAdmin">👑 Admin</a>
+      <a href="#admin" data-link class="nav-team" id="navTeam">🔐 Equipe</a>
     </nav>
     <div class="nav-actions">
       <span class="open-badge" id="openBadge">● Aberto</span>
@@ -262,6 +264,7 @@
               </div>
               <div class="chat-head-actions">
                 <button class="btn btn-sm btn-ghost only-mobile" id="toggleUsers">👥 <span id="onlineCount2">0</span></button>
+                <button class="btn btn-sm btn-ghost hidden" id="chatLists" title="Banidos e silenciados">🚫</button>
                 <button class="btn btn-sm btn-ghost hidden" id="clearChat" title="Limpar chat">🧹</button>
                 <button class="btn btn-sm btn-ghost" id="leaveChat">Sair</button>
               </div>
@@ -280,9 +283,33 @@
           <aside class="chat-users" id="chatUsers">
             <div class="cu-head"><span>Online <span class="badge" id="onlineCount">0</span></span><button type="button" class="cu-x only-mobile" id="closeUsers" aria-label="Fechar lista">✕</button></div>
             <ul id="userList"></ul>
-            <div class="cu-legend"><span>👑 Admin</span><span>🛡️ Moderador</span></div>
+            <div class="cu-legend"><span><i class="crown c-gold">👑</i> Admin</span><span><i class="crown c-silver">👑</i> Moderador</span><span><i class="crown c-bronze">👑</i> Sub-mod</span></div>
           </aside>
         </div>
+      </div>
+    </section>
+
+    <!-- ====== PEDIDOS DOS CLIENTES (equipe) ====== -->
+    <section class="view" id="view-pedidos">
+      <div class="container orders-page">
+        <div class="op-head">
+          <div>
+            <h1>📋 Pedidos dos <em>clientes</em></h1>
+            <p class="muted small" id="opWho">Deixe esta tela aberta: o alarme toca quando chegar pedido novo.</p>
+          </div>
+          <div class="op-actions">
+            <button class="btn btn-sm btn-yellow" id="opSound">🔔 Ativar som</button>
+            <label class="switch-row hidden" id="opOpenWrap"><input type="checkbox" id="opOpen" /> <span>Loja aberta</span></label>
+            <button class="btn btn-sm btn-ghost" id="opLogout">Sair</button>
+          </div>
+        </div>
+        <div class="op-tabs" id="opTabs">
+          <button data-f="novo" class="active">🔔 Novos <b id="cNovo">0</b></button>
+          <button data-f="andamento">🍹 Em andamento <b id="cAnd">0</b></button>
+          <button data-f="feitos">✅ Concluídos <b id="cFeito">0</b></button>
+          <button data-f="recusado">❌ Recusados</button>
+        </div>
+        <div id="opList" class="op-list"></div>
       </div>
     </section>
 
@@ -290,10 +317,12 @@
     <section class="view" id="view-admin">
       <div class="container admin">
         <div class="admin-login" id="adminLogin">
-          <div class="crown-big">👑</div>
-          <h1>Acesso <em>Admin</em></h1>
+          <div class="crown-big">🔐</div>
+          <h1>Acesso da <em>equipe</em></h1>
+          <p class="muted small">Admins e funcionários da Smoke.</p>
           <form id="loginForm">
-            <input type="password" id="adminPass" placeholder="Senha do admin" required autocomplete="current-password" />
+            <input id="adminUser" placeholder="Login" required autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" />
+            <input type="password" id="adminPass" placeholder="Senha" required autocomplete="current-password" />
             <button class="btn btn-yellow" type="submit">Entrar</button>
           </form>
           <p class="err" id="loginErr"></p>
@@ -301,21 +330,36 @@
 
         <div class="admin-panel hidden" id="adminPanel">
           <div class="admin-top">
-            <h1>👑 Painel <em>Admin</em></h1>
+            <h1>👑 Painel <em>Admin</em> <small class="muted" id="whoAmI"></small></h1>
             <div class="admin-top-actions">
               <label class="switch-row"><input type="checkbox" id="openToggle" /> <span>Loja aberta</span></label>
               <button class="btn btn-sm btn-ghost" id="logoutBtn">Sair do admin</button>
             </div>
           </div>
           <div class="tabs" id="adminTabs">
-            <button data-tab="produtos" class="active">🥤 Bebidas</button>
+            <button data-tab="dash" class="active">📊 Painel</button>
+            <button data-tab="produtos">🥤 Bebidas</button>
+            <button data-tab="estoque">📦 Estoque</button>
             <button data-tab="gelos">🧊 Gelos</button>
             <button data-tab="loja">🏪 Loja</button>
             <button data-tab="pedidos">🧾 Pedidos</button>
             <button data-tab="chatadm">💬 Bate-papo</button>
           </div>
 
-          <div class="tab-pane" id="tab-produtos">
+          <div class="tab-pane" id="tab-dash"><div id="dashBox"><p class="muted">Carregando…</p></div></div>
+
+          <div class="tab-pane hidden" id="tab-estoque">
+            <div class="pane-tools">
+              <input id="stkSearch" type="search" placeholder="Buscar produto..." />
+              <select id="stkFilter"><option value="">Todos</option><option value="low">⚠️ Estoque baixo</option><option value="out">⛔ Esgotados</option></select>
+            </div>
+            <div class="stk-sum" id="stkSum"></div>
+            <div id="stkList"></div>
+            <h3 style="margin:26px 0 10px">🧾 Movimentações</h3>
+            <div id="stkLog" class="stk-log"></div>
+          </div>
+
+          <div class="tab-pane hidden" id="tab-produtos">
             <div class="pane-tools">
               <input id="admSearch" type="search" placeholder="Filtrar produtos..." />
               <button class="btn btn-yellow btn-sm" id="addProduct">+ Adicionar produto</button>
@@ -433,6 +477,7 @@
       <form id="checkoutForm" class="checkout hidden">
         <h4>Seus dados</h4>
         <input id="coName" placeholder="Seu nome *" required maxlength="60" autocomplete="name" enterkeyhint="next" />
+        <input id="coPhone" placeholder="Seu WhatsApp com DDD *" required maxlength="20" inputmode="tel" autocomplete="tel" enterkeyhint="next" />
         <div class="seg" id="modeSeg">
           <button type="button" data-mode="entrega" class="active">🛵 Entrega</button>
           <button type="button" data-mode="retirada">🏪 Retirar</button>
@@ -467,5 +512,6 @@
   <script src="/js/app.js"></script>
   <script src="/js/chat.js"></script>
   <script src="/js/admin.js"></script>
+  <script src="/js/orders.js"></script>
 </body>
 </html>
