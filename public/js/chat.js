@@ -22,7 +22,7 @@
   const RANK = { user: 0, submod: 1, mod: 2, admin: 3 };
   // loja oficial (login smoke): nome colorido + selo
   const nickHtml = (nick, official) => official ? `<span class="nick-official">${esc(nick)}</span><span class="badge-official" title="Conta oficial da loja">✔ OFICIAL</span>` : esc(nick);
-  const roleTxt = (r) => (r === 'admin' ? '👑 conectado como admin' : r === 'mod' ? '🥈 conectado como moderador' : r === 'submod' ? '🥉 conectado como sub-moderador' : 'conectado como ' + (state.me ? state.me.nick : ''));
+  const roleTxt = (r) => { const n = state.me ? state.me.nick : ''; return r === 'admin' ? '👑 ' + n + ' • equipe' : r === 'mod' ? '🥈 ' + n + ' • moderador' : r === 'submod' ? '🥉 ' + n + ' • sub-mod' : 'você é ' + n; };
   function staffUi() {
     const r = state.me ? state.me.role : 'user';
     $('#clearChat').classList.toggle('hidden', r !== 'admin');
@@ -181,6 +181,17 @@
     if (m.type === 'system') {
       el.className = 'sys';
       el.textContent = m.text;
+      // junta "entrou/saiu" repetidos da mesma pessoa numa linha só
+      const pm = /^(?:[👑🥈🥉] )?(.+) (entrou no|saiu do) bate-papo$/u.exec(m.text);
+      if (pm) {
+        let prev = box.lastElementChild;
+        while (prev && prev.classList.contains('sys')) {
+          const before = prev.previousElementSibling;
+          const q = /^(?:[👑🥈🥉] )?(.+) (entrou no|saiu do) bate-papo$/u.exec(prev.textContent);
+          if (q && q[1] === pm[1]) prev.remove();
+          prev = before;
+        }
+      }
     } else {
       const mine = state.me && m.sid === state.me.sid;
       const canDel = state.me && (state.me.role === 'admin' || (state.me.role === 'mod' && (RANK[m.role] || 0) < RANK.mod));

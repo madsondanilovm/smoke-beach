@@ -336,6 +336,10 @@ const RECONNECT_MS = 10 * 60e3; // quem minimiza o celular continua no chat por 
 // nome de cada um no bate-papo (a equipe não precisa digitar)
 const CHAT_NAMES = { karen: 'Karen', juninho: 'Juninho', madsondanilo: 'Madson Danilo', smoke: 'Smoke' };
 const chatNameOf = (u) => CHAT_NAMES[u.user] || u.name || u.user;
+// evita encher o chat de "entrou/saiu" quando a pessoa só recarrega ou volta pro app
+const PRESENCE_QUIET_MS = 20 * 60e3;
+const lastPresence = new Map(); // nick minúsculo -> último momento em que esteve no chat
+setInterval(() => { const lim = now() - PRESENCE_QUIET_MS; for (const [k, t] of lastPresence) if (t < lim) lastPresence.delete(k); }, 10 * 60e3).unref();
 function pruneHistory() {
   const lim = now() - HISTORY_MS, n = db.chat.messages.length;
   db.chat.messages = db.chat.messages.filter((m) => m.at > lim);
@@ -439,7 +443,9 @@ function endSession(s, announce = true, reason) {
   }
   s.clients.clear();
   sessions.delete(s.sid);
-  if (announce && s.announced) systemMsg(`${s.nick} saiu do bate-papo`);
+  if (s.announced) lastPresence.set(s.nick.toLowerCase(), now());
+  const stillHere = [...sessions.values()].some((o) => o.nick.toLowerCase() === s.nick.toLowerCase());
+  if (announce && s.announced && !stillHere) systemMsg(`${s.nick} saiu do bate-papo`);
   broadcastPresence();
 }
 
@@ -463,8 +469,10 @@ function chatStream(req, res, sid) {
   });
   if (!s.announced) {
     s.announced = true;
+    const k = s.nick.toLowerCase(), last = lastPresence.get(k);
+    lastPresence.set(k, now());
     const tag = s.role === 'admin' ? '👑 ' : s.role === 'mod' ? '🥈 ' : s.role === 'submod' ? '🥉 ' : '';
-    systemMsg(`${tag}${s.nick} entrou no bate-papo`);
+    if (!last || now() - last > PRESENCE_QUIET_MS) systemMsg(`${tag}${s.nick} entrou no bate-papo`);
   }
   broadcastPresence();
   const ping = setInterval(() => { try { res.write(': ping\n\n'); } catch {} }, 20000);

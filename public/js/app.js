@@ -660,9 +660,12 @@
     const img = document.querySelector('.bg-a');
     let done = false;
     const hide = () => { if (done) return; done = true; document.dispatchEvent(new Event('smk:enter')); sp.classList.add('out'); document.body.classList.add('loaded'); setTimeout(() => sp.remove(), 900); };
-    const t0 = Date.now(), go = () => setTimeout(hide, Math.max(300, 4300 - (Date.now() - t0))); // dá tempo da tragada
+    // 1ª visita: abertura completa (dá tempo da tragada). Depois, entra rapidinho.
+    let seen = false; try { seen = !!sessionStorage.getItem('smk_seen'); sessionStorage.setItem('smk_seen', '1'); } catch {}
+    if (seen) sp.classList.add('quick');
+    const t0 = Date.now(), go = () => setTimeout(hide, Math.max(300, (seen ? 900 : 4300) - (Date.now() - t0)));
     if (img.complete) go(); else { img.addEventListener('load', go); img.addEventListener('error', go); }
-    setTimeout(hide, 6500);
+    setTimeout(hide, seen ? 2500 : 6500);
   })();
 
   /* Elementos aparecem suavemente ao rolar */
