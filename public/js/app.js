@@ -115,10 +115,10 @@
 
   function applySettings() {
     const s = SB.store.settings;
-    document.title = `${s.storeName || 'Session Beach'} • Adega & Copão`;
+    document.title = `${s.storeName || 'Smoke'} • Adega & Copão`;
     $('#heroSlogan').textContent = s.slogan || '';
     $('#footerSlogan').textContent = s.slogan || '';
-    const hello = wppLink(`Olá, ${s.storeName || 'Session Beach'}! 🌴`);
+    const hello = wppLink(`Olá, ${s.storeName || 'Smoke'}! 💨`);
     ['#heroWpp', '#wppFloat', '#cWpp', '#fWpp'].forEach((sel) => { $(sel).href = hello; });
     $('#cPhone').textContent = s.phoneDisplay || s.whatsapp || '';
     $('#fPhone').textContent = s.phoneDisplay || '';
@@ -191,7 +191,7 @@
   function renderFeatured() {
     let list = visibleProducts().filter((p) => p.featured && p.active);
     if (list.length < 4) list = list.concat(visibleProducts().filter((p) => !list.includes(p) && p.active)).slice(0, 4);
-    $('#featuredGrid').innerHTML = list.slice(0, 8).map(productCard).join('') || '<p class="empty">Em breve novidades 🌴</p>';
+    $('#featuredGrid').innerHTML = list.slice(0, 8).map(productCard).join('') || '<p class="empty">Em breve novidades 💨</p>';
   }
 
   function renderCats() {
@@ -210,7 +210,7 @@
       if (!list.length) continue;
       html += `<section class="menu-cat"><h2>${esc(c)}</h2><div class="grid products">${list.map(productCard).join('')}</div></section>`;
     }
-    $('#menuList').innerHTML = html || '<div class="empty">Nenhuma bebida encontrada 🏝️</div>';
+    $('#menuList').innerHTML = html || '<div class="empty">Nenhuma bebida encontrada 💨</div>';
     $('#flavorChips').innerHTML = SB.store.flavors.map((f) => `<span class="fchip ${f.active && f.stock > 0 ? '' : 'off'}" style="--fc:${esc(f.color)}"><i></i>${esc(f.name)}${f.price > 0 ? ` <small class="muted">+${BRL(f.price)}</small>` : ''}</span>`).join('');
     $('#menuAdminBar').classList.toggle('hidden', !SB.isAdmin);
   }
@@ -276,6 +276,11 @@
           return `<label class="ice-opt ${dis ? 'dis' : ''}" data-f="${esc(f.id)}"><input type="radio" name="ice" value="${esc(f.id)}" ${dis ? 'disabled' : ''}><i style="--fc:${esc(f.color)}"></i><span>${esc(f.name)}<small>${dis ? 'esgotado' : f.price > 0 ? '+ ' + BRL(f.price) : 'grátis'}</small></span></label>`;
         }).join('')}
       </div>` : '';
+    const groups = p.options || [];
+    const opts = groups.map(() => 0);
+    const optHtml = groups.map((g, gi) => `
+      <h4>${/copo|tamanho/i.test(g.name) ? '🥤' : '✨'} ${esc(g.name)}</h4>
+      <div class="opt-grid">${g.choices.map((c, ci) => `<button type="button" class="opt-btn ${ci === 0 ? 'sel' : ''}" data-g="${gi}" data-c="${ci}"><b>${esc(c.label)}</b><small>${c.price > 0 ? '+ ' + BRL(c.price) : 'incluso'}</small></button>`).join('')}</div>`).join('');
     SB.openModal(`
       <div class="modal-head" style="--c:${esc(p.color)}">
         <button class="x" data-close aria-label="Fechar">✕</button>
@@ -284,6 +289,7 @@
         <p>${esc(p.description || '')}</p>
       </div>
       <div class="modal-body">
+        ${optHtml}
         ${iceHtml}
         <h4>📝 Observação</h4>
         <input id="mNote" maxlength="120" placeholder="Ex: pouco energético, com limão..." />
@@ -295,7 +301,8 @@
       const upd = () => {
         const f = flavors.find((x) => x.id === flavorId);
         $('#mQty', m).textContent = qty;
-        $('#mTotal', m).textContent = BRL((effPrice(p) + (f ? f.price : 0)) * qty);
+        const extra = groups.reduce((a, g, gi) => a + ((g.choices[opts[gi]] || {}).price || 0), 0);
+        $('#mTotal', m).textContent = BRL((effPrice(p) + (f ? f.price : 0) + extra) * qty);
         if (!p.image) $('#mCup', m).innerHTML = SB.cupSVG(p.color, f ? f.color : '#bfefff');
       };
       $$('.ice-opt', m).forEach((l) => l.addEventListener('click', () => {
@@ -303,12 +310,16 @@
         $$('.ice-opt', m).forEach((x) => x.classList.remove('sel'));
         l.classList.add('sel'); flavorId = l.dataset.f; upd();
       }));
+      $$('.opt-btn', m).forEach((b) => b.addEventListener('click', () => {
+        const gi = +b.dataset.g; opts[gi] = +b.dataset.c;
+        $$(`.opt-btn[data-g="${gi}"]`, m).forEach((x) => x.classList.toggle('sel', x === b)); upd();
+      }));
       $$('[data-q]', m).forEach((b) => b.addEventListener('click', () => {
         qty = Math.min(Math.max(1, qty + Number(b.dataset.q)), Math.min(50, p.stock));
         upd();
       }));
       $('#mAdd', m).addEventListener('click', () => {
-        addToCart(p, flavorId, qty, $('#mNote', m).value.trim());
+        addToCart(p, flavorId, qty, $('#mNote', m).value.trim(), opts);
         SB.closeModal();
       });
       upd();
@@ -317,14 +328,15 @@
 
   /* ---------------- Carrinho ---------------- */
   let cart = [];
-  try { cart = JSON.parse(localStorage.getItem('sb_cart') || '[]'); } catch { cart = []; }
+  try { cart = JSON.parse(localStorage.getItem('smk_cart') || '[]'); } catch { cart = []; }
   let mode = 'entrega';
-  const saveCart = () => localStorage.setItem('sb_cart', JSON.stringify(cart));
+  const saveCart = () => localStorage.setItem('smk_cart', JSON.stringify(cart));
 
-  function addToCart(p, flavorId, qty, note) {
-    const key = p.id + '|' + (flavorId || '') + '|' + note;
+  function addToCart(p, flavorId, qty, note, opts) {
+    opts = Array.isArray(opts) ? opts : [];
+    const key = p.id + '|' + (flavorId || '') + '|' + opts.join('.') + '|' + note;
     const ex = cart.find((i) => i.key === key);
-    if (ex) ex.qty += qty; else cart.push({ key, productId: p.id, flavorId: flavorId || '', qty, note });
+    if (ex) ex.qty += qty; else cart.push({ key, productId: p.id, flavorId: flavorId || '', opts, qty, note });
     saveCart(); renderCart();
     [$('#cartBtn'), $('#tabCart')].forEach((cb) => { cb.classList.remove('bump'); void cb.offsetWidth; cb.classList.add('bump'); });
     try { if (navigator.vibrate) navigator.vibrate(18); } catch {}
@@ -336,8 +348,9 @@
       const p = SB.store.products.find((x) => x.id === i.productId);
       const f = SB.store.flavors.find((x) => x.id === i.flavorId);
       if (!p) return null;
-      const unit = effPrice(p) + (f ? f.price : 0);
-      return { ...i, p, f, unit, total: unit * i.qty };
+      const chosen = (p.options || []).map((g, gi) => g.choices[(i.opts || [])[gi] || 0] || g.choices[0]).filter(Boolean);
+      const unit = effPrice(p) + (f ? f.price : 0) + chosen.reduce((a, c) => a + (c.price || 0), 0);
+      return { ...i, p, f, chosen, unit, total: unit * i.qty };
     }).filter(Boolean);
   }
 
@@ -351,7 +364,7 @@
     $('#cartCount').textContent = count;
     const tc = $('#tabCartCount'); tc.textContent = count; tc.classList.toggle('zero', !count);
     if (!lines.length) {
-      $('#cartItems').innerHTML = `<div class="cart-empty"><div>🏝️</div><p>Seu carrinho está vazio.<br>Bora escolher um copão?</p><a href="#cardapio" data-link class="btn btn-yellow" id="goMenu">Ver bebidas</a></div>`;
+      $('#cartItems').innerHTML = `<div class="cart-empty"><div>🥤</div><p>Seu carrinho está vazio.<br>Bora escolher um copão?</p><a href="#cardapio" data-link class="btn btn-yellow" id="goMenu">Ver bebidas</a></div>`;
       $('#checkoutForm').classList.add('hidden');
       $('#totals').innerHTML = '';
       $('#sendOrder').disabled = true;
@@ -362,6 +375,7 @@
         <div class="ci-ic" style="--c:${esc(l.p.color)}">${esc(l.p.emoji || '🥤')}</div>
         <div>
           <div class="ci-name">${esc(l.p.name)}</div>
+          ${l.chosen.length ? `<div class="ci-sub">${l.chosen.map((c) => esc(c.label)).join(' • ')}</div>` : ''}
           ${l.p.needsIce ? `<div class="ci-sub">🧊 ${esc(l.f ? l.f.name : 'Gelo comum')}</div>` : ''}
           ${l.note ? `<div class="ci-note">📝 ${esc(l.note)}</div>` : ''}
         </div>
@@ -436,7 +450,7 @@
     const btn = $('#sendOrder'); btn.disabled = true; btn.textContent = 'Enviando...';
     let order;
     try {
-      const r = await SB.api('/api/orders', { method: 'POST', body: { name, mode, address, payment, change, note, items: lines.map((l) => ({ productId: l.productId, flavorId: l.flavorId, qty: l.qty, note: l.note })) } });
+      const r = await SB.api('/api/orders', { method: 'POST', body: { name, mode, address, payment, change, note, items: lines.map((l) => ({ productId: l.productId, flavorId: l.flavorId, opts: l.opts || [], qty: l.qty, note: l.note })) } });
       order = r.order;
     } catch (e2) {
       if (win) win.close();
@@ -446,17 +460,17 @@
     }
     const s = SB.store.settings;
     const msg = [
-      `🌴 *NOVO PEDIDO — ${s.storeName || 'SESSION BEACH'}*`,
+      `💨 *NOVO PEDIDO — ${(s.storeName || 'SMOKE').toUpperCase()}*`,
       `Pedido: *#${order.id}*`,
       '',
-      ...order.items.map((i) => `▪️ ${i.qty}x *${i.name}*${i.flavor ? `\n    🧊 Gelo: ${i.flavor}` : ''}${i.note ? `\n    📝 ${i.note}` : ''}\n    ${BRL(i.unit * i.qty)}`),
+      ...order.items.map((i) => `▪️ ${i.qty}x *${i.name}*${(i.options || []).length ? `\n    ${i.options.map((o) => o.group + ': ' + o.label).join(' • ')}` : ''}${i.flavor ? `\n    🧊 Gelo: ${i.flavor}` : ''}${i.note ? `\n    📝 ${i.note}` : ''}\n    ${BRL(i.unit * i.qty)}`),
       '',
       `Subtotal: ${BRL(order.subtotal)}`,
       order.mode === 'entrega' ? `Entrega: ${order.fee ? BRL(order.fee) : 'a combinar'}` : null,
       `*TOTAL: ${BRL(order.total)}*`,
       '',
       `👤 Nome: ${order.customer}`,
-      order.mode === 'entrega' ? `🛵 Entrega em: ${order.address}` : '🏝️ Vou retirar na loja',
+      order.mode === 'entrega' ? `🛵 Entrega em: ${order.address}` : '🏪 Vou retirar na loja',
       `💳 Pagamento: ${order.payment}${order.payment === 'Dinheiro' && order.change ? ` (troco p/ ${order.change})` : ''}`,
       order.note ? `📝 Obs: ${order.note}` : null,
       '',
@@ -471,7 +485,7 @@
       <div class="modal-body" style="text-align:center;padding:30px 24px">
         <div style="font-size:3.5rem">🥤✅</div>
         <h3 style="margin:10px 0">Pedido #${esc(order.id)} montado!</h3>
-        <p class="muted">Abrimos o WhatsApp com seu pedido. É só <b>enviar a mensagem</b> por lá para confirmar. 🌴</p>
+        <p class="muted">Abrimos o WhatsApp com seu pedido. É só <b>enviar a mensagem</b> por lá para confirmar. 💨</p>
         <a class="btn btn-wpp btn-block" href="${esc(url)}" target="_blank" rel="noopener">Abrir WhatsApp novamente</a>
         <button class="btn btn-ghost btn-block" style="margin-top:8px" data-close>Fechar</button>
       </div>`);
@@ -549,16 +563,17 @@
     set();
   })();
 
-  /* Fundo: praia -> o copo aparece "piscando" -> fica -> volta suave (loop) */
+  /* Fundo: fotos da Smoke trocando, cada uma entra "piscando" como luz neon (loop) */
   (function bgSlides() {
-    const B = $('#bgB'), flash = $('#bgFlash');
+    const A = $('#bgA'), B = $('#bgB'), flash = $('#bgFlash');
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const pics = [8, 5, 3, 2, 7, 6, 4, 9].map((n) => `/img/fotos/foto-${n}.webp`);
+    let k = 0;
     const set = (o) => { B.style.opacity = o; };
-    const ready = B.decode ? B.decode().catch(() => {}) : Promise.resolve();
+    const load = (src) => new Promise((r) => { const im = new Image(); im.onload = im.onerror = () => r(); im.src = src; });
     async function flicker() {
       B.classList.add('instant');
-      // pisca como luz neon "acendendo"
       const seq = [[1, 60], [0, 120], [0.9, 45], [0, 200], [1, 70], [0.15, 60], [1, 40], [0, 340], [1, 0]];
       for (const [o, t] of seq) {
         set(o);
@@ -568,15 +583,16 @@
       B.classList.remove('instant');
     }
     async function loop() {
-      await ready;
-      if (reduce) { set(1); return; }
+      if (reduce) return;
+      await wait(4500);
       for (;;) {
-        await wait(document.hidden ? 1500 : 4200);   // praia
-        if (document.hidden) continue;
-        await flicker();                              // copo aparece piscando
-        await wait(7000);                             // copo fica
-        set(0);                                       // volta suave pra praia
-        await wait(1800);
+        if (document.hidden) { await wait(1500); continue; }
+        const src = pics[k++ % pics.length];
+        await load(src); B.src = src;
+        await flicker();                              // foto nova entra piscando
+        await wait(6500);                             // fica
+        A.src = src; set(0);                          // vira a de baixo, pronta pra próxima
+        await wait(400);
       }
     }
     loop();
@@ -587,8 +603,8 @@
     const sp = $('#splash'); if (!sp) return;
     const img = document.querySelector('.bg-a');
     let done = false;
-    const hide = () => { if (done) return; done = true; sp.classList.add('out'); document.body.classList.add('loaded'); setTimeout(() => sp.remove(), 900); };
-    if (img.complete) setTimeout(hide, 500); else { img.addEventListener('load', () => setTimeout(hide, 350)); img.addEventListener('error', hide); }
+    const hide = () => { if (done) return; done = true; document.dispatchEvent(new Event('smk:enter')); sp.classList.add('out'); document.body.classList.add('loaded'); setTimeout(() => sp.remove(), 900); };
+    if (img.complete) setTimeout(hide, 1400); else { img.addEventListener('load', () => setTimeout(hide, 1100)); img.addEventListener('error', hide); }
     setTimeout(hide, 3500);
   })();
 

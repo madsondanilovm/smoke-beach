@@ -202,7 +202,7 @@
   });
 
   /* ---------- Emojis ---------- */
-  const EMOJIS = ['😎', '🔥', '🌴', '🏖️', '🌊', '☀️', '🥤', '🍹', '🥃', '🍺', '🧊', '🍉', '🥥', '🍓', '🍋', '🚤', '🛥️', '🏄', '🎧', '🎶', '💃', '🕺', '😂', '🤣', '😍', '🥰', '😜', '🤙', '👊', '🙌', '👑', '💯'];
+  const EMOJIS = ['😎', '🔥', '💨', '🚬', '💀', '🌙', '🥤', '🍹', '🥃', '🍺', '🧊', '🍉', '🥥', '🍓', '🍋', '🚤', '🛥️', '🏄', '🎧', '🎶', '💃', '🕺', '😂', '🤣', '😍', '🥰', '😜', '🤙', '👊', '🙌', '👑', '💯'];
   $('#emojiPop').innerHTML = EMOJIS.map((e) => `<button type="button">${e}</button>`).join('');
   $('#emojiBtn').addEventListener('click', () => $('#emojiPop').classList.toggle('hidden'));
   $('#emojiPop').addEventListener('click', (e) => {
@@ -272,7 +272,7 @@
         ${me.role === 'admin' ? (role === 'mod'
           ? '<button class="btn btn-outline" data-a="demote">Remover poder de moderador</button>'
           : '<button class="btn btn-yellow" data-a="promote">🛡️ Dar poder de moderador</button>') : ''}`;
-    } else if (role === 'admin') actions = '<p class="muted" style="text-align:center">👑 Administrador da Session Beach</p>';
+    } else if (role === 'admin') actions = '<p class="muted" style="text-align:center">👑 Administrador da Smoke</p>';
     else if (role === 'mod') actions = '<p class="muted" style="text-align:center">🛡️ Moderador do bate-papo</p>';
 
     SB.openModal(`

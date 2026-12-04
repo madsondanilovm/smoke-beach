@@ -1,5 +1,5 @@
 /*
- * SESSION BEACH — Adega & Copão
+ * SMOKE — Adega & Copão (Vergel do Lago, Maceió)
  * Servidor Node.js SEM dependências externas (só módulos nativos).
  * - Serve o site (pasta /public)
  * - API do cardápio (produtos, gelos de sabor, configurações da loja)
@@ -48,11 +48,14 @@ function normalizeDb(d) {
   const seed = seedData();
   d = d && typeof d === 'object' ? d : {};
   d.settings = Object.assign({}, seed.settings, d.settings || {});
-  // nome novo da marca: troca o antigo que ficou salvo
-  for (const k of Object.keys(d.settings)) {
-    if (typeof d.settings[k] === 'string') d.settings[k] = d.settings[k].replace(/Smoke Beach/g, 'Session Beach').replace(/SMOKE BEACH/g, 'SESSION BEACH');
+  // virou a SMOKE (adega no Vergel do Lago): troca marca, dados da loja e cardápio uma única vez
+  if (d.brand !== 'smoke-v1') {
+    const keep = ['isOpen', 'autoStock', 'musicOn', 'minOrder'];
+    const kept = {}; for (const k of keep) if (k in d.settings) kept[k] = d.settings[k];
+    d.settings = Object.assign({}, seed.settings, kept);
+    d.categories = seed.categories; d.products = seed.products; d.flavors = seed.flavors; d.orders = [];
+    d.brand = 'smoke-v1';
   }
-  if (d.settings.instagram === 'smokebeach') d.settings.instagram = 'sessionbeach';
   if (!Array.isArray(d.categories)) d.categories = seed.categories;
   if (!Array.isArray(d.products)) d.products = seed.products;
   if (!Array.isArray(d.flavors)) d.flavors = seed.flavors;
@@ -228,7 +231,25 @@ function cleanProduct(input, base = {}) {
   if ('color' in input) p.color = /^#[0-9a-f]{6}$/i.test(input.color) ? input.color : (p.color || '#f5c400');
   if ('emoji' in input) p.emoji = str(input.emoji, 8);
   if ('image' in input) { const u = str(input.image, 500); p.image = /^https?:\/\//i.test(u) || u.startsWith('/img/') ? u : ''; }
+  if ('options' in input) p.options = cleanOptions(input.options);
+  if (!Array.isArray(p.options)) p.options = [];
   return p;
+}
+
+// opções do produto (ex.: tamanho do copo, sabor): cada grupo escolhe 1 opção; aceita lista ou texto "Grupo: A=0 | B=3"
+function cleanOptions(v) {
+  let groups = v;
+  if (typeof v === 'string') {
+    groups = v.split(/\n+/).map((line) => {
+      const m = line.match(/^\s*([^:]+):(.+)$/); if (!m) return null;
+      return { name: m[1], choices: m[2].split('|').map((c) => { const [label, price] = c.split('='); return { label, price: price || 0 }; }) };
+    }).filter(Boolean);
+  }
+  if (!Array.isArray(groups)) return [];
+  return groups.slice(0, 6).map((g) => ({
+    name: str(g && g.name, 40) || 'Opção',
+    choices: (Array.isArray(g && g.choices) ? g.choices : []).slice(0, 20).map((c) => ({ label: str(c && c.label, 40), price: money(c && c.price) })).filter((c) => c.label)
+  })).filter((g) => g.choices.length);
 }
 
 function cleanFlavor(input, base = {}) {
@@ -317,7 +338,7 @@ function muteInfo(userId) {
   return m;
 }
 
-const RESERVED = /(^|[^a-z])(adm|admin|administrador|moderador|smoke ?beach|session ?beach|sistema|system)([^a-z]|$)/i;
+const RESERVED = /(^|[^a-z])(adm|admin|administrador|moderador|smoke|smoke ?beach|session ?beach|sistema|system)([^a-z]|$)/i;
 
 function chatJoin(req, body) {
   const ip = clientIp(req);
@@ -534,14 +555,17 @@ function createOrder(req, body) {
       if (!flavor) return { status: 400, error: 'Um dos sabores de gelo acabou. Escolha outro.' };
       if (flavor.stock < needF[flavor.id]) return { status: 409, error: `Gelo de ${flavor.name} com estoque insuficiente (restam ${flavor.stock}).` };
     }
-    const unit = (p.promoPrice != null && p.promoPrice < p.price ? p.promoPrice : p.price) + (flavor ? flavor.price : 0);
+    // opções escolhidas (índice por grupo); sem escolha = primeira opção
+    const picks = Array.isArray(it.opts) ? it.opts : [];
+    const chosen = (p.options || []).map((g, gi) => { const c = g.choices[int(picks[gi], 0)] || g.choices[0]; return { group: g.name, label: c.label, price: c.price }; });
+    const unit = (p.promoPrice != null && p.promoPrice < p.price ? p.promoPrice : p.price) + (flavor ? flavor.price : 0) + chosen.reduce((a, c) => a + c.price, 0);
     subtotal += unit * qty;
-    lines.push({ productId: p.id, name: p.name, qty, unit, flavor: flavor ? flavor.name : (p.needsIce ? 'Gelo comum' : null), flavorId: flavor ? flavor.id : null, note: str(it.note, 120) });
+    lines.push({ productId: p.id, name: p.name, qty, unit, options: chosen, flavor: flavor ? flavor.name : (p.needsIce ? 'Gelo comum' : null), flavorId: flavor ? flavor.id : null, note: str(it.note, 120) });
   }
   const delivery = body.mode === 'entrega';
   const fee = delivery ? db.settings.deliveryFee || 0 : 0;
   const order = {
-    id: 'SB' + String(Date.now()).slice(-6),
+    id: 'SMK' + String(Date.now()).slice(-5),
     at: now(),
     customer: str(body.name, 60),
     mode: delivery ? 'entrega' : 'retirada',
@@ -772,7 +796,7 @@ async function handleApi(req, res, url) {
     }
 
     if (resource === 'backup' && m === 'GET') {
-      return send(res, 200, JSON.stringify(db, null, 2), { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': 'attachment; filename="smoke-beach-backup.json"' });
+      return send(res, 200, JSON.stringify(db, null, 2), { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': 'attachment; filename="smoke-backup.json"' });
     }
     if (resource === 'restore' && m === 'POST') {
       const b = await readBody(req, 2 * 1024 * 1024);
@@ -806,7 +830,7 @@ server.keepAliveTimeout = 65000;
 server.headersTimeout = 66000;
 
 loadDb().then(() => {
-  server.listen(PORT, () => console.log(`🌴 Session Beach rodando em http://localhost:${PORT}  (armazenamento: ${USE_REDIS ? 'Upstash Redis' : 'arquivo local'})`));
+  server.listen(PORT, () => console.log(`💨 Smoke rodando em http://localhost:${PORT}  (armazenamento: ${USE_REDIS ? 'Upstash Redis' : 'arquivo local'})`));
 });
 
 async function shutdown() {

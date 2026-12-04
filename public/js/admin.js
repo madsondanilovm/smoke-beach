@@ -127,7 +127,7 @@
   /* Editor completo de produto (também usado no card do cardápio) */
   function editProduct(p) {
     const isNew = !p;
-    p = p || { name: '', category: SB.store.categories[0] || 'Copões', description: '', price: '', promoPrice: null, stock: 10, active: true, featured: false, needsIce: true, color: '#ffd23f', emoji: '🥤', image: '' };
+    p = p || { name: '', category: SB.store.categories[0] || 'Copões', description: '', price: '', promoPrice: null, stock: 999, active: true, featured: false, needsIce: true, color: '#ffd23f', emoji: '🥤', image: '', options: [{ name: 'Tamanho do copo', choices: [{ label: '550 ml', price: 0 }, { label: '770 ml', price: 3 }] }] };
     const cats = SB.store.categories;
     SB.openModal(`
       <div class="modal-head" style="--c:${esc(p.color)}">
@@ -146,6 +146,7 @@
           <label>Estoque<input name="stock" type="number" min="0" value="${p.stock}" /></label>
           <label>Cor do drink<input name="color" type="color" value="${esc(p.color)}" /></label>
           <label class="full">Foto (link da imagem, opcional)<input name="image" value="${esc(p.image)}" placeholder="https://..." /></label>
+          <label class="full">Opções (uma por linha: <code>Grupo: Opção=preço extra | Opção=preço</code>)<textarea name="options" rows="3" maxlength="1200" placeholder="Tamanho do copo: 550 ml=0 | 770 ml=3">${esc((p.options || []).map((g) => g.name + ': ' + g.choices.map((c) => c.label + '=' + c.price).join(' | ')).join('\n'))}</textarea></label>
           <label class="check"><input type="checkbox" name="needsIce" ${p.needsIce ? 'checked' : ''} /> Cliente escolhe gelo de sabor</label>
           <label class="check"><input type="checkbox" name="active" ${p.active ? 'checked' : ''} /> Ativo no cardápio</label>
           <label class="check"><input type="checkbox" name="featured" ${p.featured ? 'checked' : ''} /> Destaque na página inicial</label>
@@ -177,7 +178,7 @@
           name: form.name.value, description: form.description.value, category: form.category.value === '__new' ? cats[0] : form.category.value,
           emoji: form.emoji.value, price: form.price.value, promoPrice: form.promoPrice.value === '' ? null : form.promoPrice.value,
           stock: form.stock.value, color: form.color.value, image: form.image.value,
-          needsIce: form.needsIce.checked, active: form.active.checked, featured: form.featured.checked
+          needsIce: form.needsIce.checked, active: form.active.checked, featured: form.featured.checked, options: form.options.value
         };
         try {
           if (isNew) {
@@ -339,8 +340,8 @@
       $('#ordersList').innerHTML = orders.length ? orders.map((o) => `
         <div class="order">
           <div class="order-head">#${esc(o.id)} — ${esc(o.customer)} <span>${new Date(o.at).toLocaleString('pt-BR')}</span></div>
-          <ul>${o.items.map((i) => `<li>${i.qty}x ${esc(i.name)}${i.flavor ? ` • 🧊 ${esc(i.flavor)}` : ''}${i.note ? ` • 📝 ${esc(i.note)}` : ''} — ${BRL(i.unit * i.qty)}</li>`).join('')}</ul>
-          <div class="meta">${o.mode === 'entrega' ? '🛵 ' + esc(o.address) : '🏝️ Retirada'} • 💳 ${esc(o.payment)}${o.change ? ` (troco p/ ${esc(o.change)})` : ''}${o.note ? ` • 📝 ${esc(o.note)}` : ''}</div>
+          <ul>${o.items.map((i) => `<li>${i.qty}x ${esc(i.name)}${(i.options || []).length ? ' • ' + i.options.map((x) => esc(x.label)).join(' • ') : ''}${i.flavor ? ` • 🧊 ${esc(i.flavor)}` : ''}${i.note ? ` • 📝 ${esc(i.note)}` : ''} — ${BRL(i.unit * i.qty)}</li>`).join('')}</ul>
+          <div class="meta">${o.mode === 'entrega' ? '🛵 ' + esc(o.address) : '🏪 Retirada'} • 💳 ${esc(o.payment)}${o.change ? ` (troco p/ ${esc(o.change)})` : ''}${o.note ? ` • 📝 ${esc(o.note)}` : ''}</div>
           <div class="order-head" style="margin:8px 0 0">Total: <span style="color:var(--yellow);font-weight:800">${BRL(o.total)}</span></div>
         </div>`).join('') : '<p class="muted">Nenhum pedido ainda.</p>';
     } catch (err) { $('#ordersList').innerHTML = `<p class="err">${esc(err.message)}</p>`; }

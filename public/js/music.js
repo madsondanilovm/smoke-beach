@@ -1,5 +1,5 @@
 /* =========================================================
-   SESSION BEACH RADIO — música eletrônica gerada ao vivo
+   SMOKE RADIO — música eletrônica gerada ao vivo
    (Web Audio API: bateria, baixo, pads e lead sintetizados;
     nada de arquivo de áudio, nada de direito autoral)
    ========================================================= */
@@ -7,19 +7,18 @@
   'use strict';
 
   const STATIONS = [
-    { name: '🔥 Session Beach Party', bpm: 128, wave: 'sawtooth', lead: 'saw', seed: 77, energy: true,
+    { name: '🔥 Smoke Party', bpm: 128, wave: 'sawtooth', lead: 'saw', seed: 77, energy: true,
       chords: [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], rhythm: '1.1.1..11.1.1.1.' },
-    { name: '⚡ Jetski Festival', bpm: 130, wave: 'sawtooth', lead: 'square', seed: 314, energy: true,
+    { name: '⚡ Vergel Festival', bpm: 130, wave: 'sawtooth', lead: 'square', seed: 314, energy: true,
       chords: [[50, 53, 57], [46, 50, 53], [53, 57, 60], [48, 52, 55]], rhythm: '1..1.1.11..1.1.1' },
-    { name: '🌅 Sunset House', bpm: 120, wave: 'triangle', lead: 'marimba', seed: 7,
+    { name: '🌆 Night House', bpm: 120, wave: 'triangle', lead: 'marimba', seed: 7,
       chords: [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], rhythm: '1.1..1.1.1..1.1.' },
-    { name: '🚤 Jetski Drive', bpm: 126, wave: 'sawtooth', lead: 'saw', seed: 21,
+    { name: '🏍️ Night Drive', bpm: 126, wave: 'sawtooth', lead: 'saw', seed: 21,
       chords: [[53, 56, 60], [49, 53, 56], [56, 60, 63], [51, 55, 58]], rhythm: '1..1..1.1..1..1.' },
-    { name: '🌴 Lancha Night', bpm: 112, wave: 'triangle', lead: 'bell', seed: 3,
+    { name: '🥃 Copão Night', bpm: 112, wave: 'triangle', lead: 'bell', seed: 3,
       chords: [[50, 53, 57], [46, 50, 53], [53, 57, 60], [48, 52, 55]], rhythm: '1...1.1...1.1.1.' },
-    { name: '💨 Session Rave', bpm: 128, wave: 'sawtooth', lead: 'square', seed: 42,
-      chords: [[52, 55, 59], [48, 52, 55], [55, 59, 62], [50, 54, 57]], rhythm: '1.11.1.1.11.1.1.' },
-    { name: '🌅 Som do vídeo', file: '/audio/session-beach.mp3' }
+    { name: '💨 Smoke Rave', bpm: 128, wave: 'sawtooth', lead: 'square', seed: 42,
+      chords: [[52, 55, 59], [48, 52, 55], [55, 59, 62], [50, 54, 57]], rhythm: '1.11.1.1.11.1.1.' }
   ];
 
   const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);

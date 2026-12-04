@@ -1,10 +1,10 @@
 {
-  "name": "Session Beach • Adega & Copão",
-  "short_name": "Session Beach",
+  "name": "Smoke • Adega & Copão",
+  "short_name": "Smoke",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0a1530",
-  "theme_color": "#0a1530",
+  "background_color": "#0c0b0a",
+  "theme_color": "#0c0b0a",
   "icons": [
     {
       "src": "/img/icon-192.png",

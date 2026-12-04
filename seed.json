@@ -1,50 +1,2018 @@
 {
-  "settings": {
-    "storeName": "Session Beach",
-    "slogan": "Adega & Copão • o drink mais gelado da orla",
-    "whatsapp": "5582999999999",
-    "phoneDisplay": "(82) 99999-9999",
-    "address": "Rua Exemplo, 123",
-    "neighborhood": "Centro",
-    "city": "Maceió - AL",
-    "mapsQuery": "Maceió - AL",
-    "hours": "Seg a Qui: 17h às 00h\nSex e Sáb: 17h às 03h\nDomingo: 14h às 00h",
-    "instagram": "sessionbeach",
-    "about": "A Session Beach nasceu da vontade de levar o clima de praia pra qualquer lugar: som alto, gelo de sabor e o copão bem servido.\n\nAqui o drink é montado na hora, com gelo saborizado que você escolhe, energético trincando e destilado de verdade. Seja pra esquentar o rolê, pro luau com a galera ou pra curtir o pôr do sol, a gente entrega o copão do jeito que você gosta.",
-    "deliveryFee": 5,
-    "deliveryNote": "Taxa de entrega pode variar conforme o bairro — confirmamos no WhatsApp.",
-    "minOrder": 0,
-    "isOpen": true,
-    "autoStock": false,
-    "musicOn": true,
-    "announcement": "🔥 Copão no capricho, gelo de sabor e entrega rápida!"
+ "settings": {
+  "storeName": "Smoke",
+  "slogan": "Adega & Copão • o copão mais brabo do Vergel",
+  "whatsapp": "5582999271235",
+  "phoneDisplay": "(82) 99927-1235",
+  "address": "Cj. Joaquim Leão, nº 6",
+  "neighborhood": "Vergel do Lago",
+  "city": "Maceió - AL • CEP 57015-561",
+  "mapsQuery": "Conjunto Joaquim Leão, 6, Vergel do Lago, Maceió - AL, 57015-561",
+  "hours": "Todos os dias — consulte o horário no WhatsApp",
+  "instagram": "smokeheadshopp",
+  "about": "A Smoke chegou no Vergel do Lago pra ser o point da resenha: copão bem servido, gelo de sabor, destilado original e cerveja estalando de gelada.\n\nAqui o drink é montado na hora, do jeito que você gosta — 550 ml ou 770 ml. Pede pelo site, a gente confirma no WhatsApp e leva até você, ou passa na loja e retira no balcão.",
+  "deliveryFee": 0,
+  "deliveryNote": "Taxa de entrega conforme o bairro — confirmamos no WhatsApp.",
+  "minOrder": 0,
+  "isOpen": true,
+  "autoStock": false,
+  "musicOn": true,
+  "announcement": "💨 Smoke chegou no Vergel! Copão 550 ml ou 770 ml (+R$ 3)"
+ },
+ "categories": [
+  "Copão Whisky",
+  "Copão Gin",
+  "Copão Vodka",
+  "Copão Diversos",
+  "Especiais",
+  "Alcoólicos Diversos",
+  "Cervejas",
+  "Não Alcoólicos",
+  "Garrafas",
+  "Gelo"
+ ],
+ "products": [
+  {
+   "id": "p_copao_copao_black_stone",
+   "name": "Copão Black Stone",
+   "category": "Copão Whisky",
+   "description": "Com energético e gelo de sabor.",
+   "price": 10,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": true,
+   "color": "#3b2a1a",
+   "emoji": "🥃",
+   "image": "",
+   "options": [
+    {
+     "name": "Tamanho do copo",
+     "choices": [
+      {
+       "label": "550 ml",
+       "price": 0
+      },
+      {
+       "label": "770 ml",
+       "price": 3
+      }
+     ]
+    }
+   ]
   },
-  "categories": ["Copões", "Combos", "Garrafas", "Cervejas", "Energéticos & Outros"],
-  "products": [
-    { "id": "p_redlabel", "name": "Copão Red Label + Energético", "category": "Copões", "description": "Whisky Red Label com energético de 2L, copo de 770ml cheio de gelo de sabor.", "price": 25, "promoPrice": null, "stock": 50, "active": true, "featured": true, "needsIce": true, "color": "#c8102e", "emoji": "🥃", "image": "" },
-    { "id": "p_jack", "name": "Copão Jack Daniel's Honey", "category": "Copões", "description": "Jack Honey com energético ou refrigerante, adocicado e trincando de gelado.", "price": 35, "promoPrice": null, "stock": 30, "active": true, "featured": true, "needsIce": true, "color": "#e8a317", "emoji": "🍯", "image": "" },
-    { "id": "p_gin", "name": "Copão Gin Tônica Tropical", "category": "Copões", "description": "Gin, água tônica, especiarias e frutas — perfeito pra fim de tarde na praia.", "price": 22, "promoPrice": null, "stock": 40, "active": true, "featured": true, "needsIce": true, "color": "#36c9b4", "emoji": "🍸", "image": "" },
-    { "id": "p_vodka", "name": "Copão Vodka + Energético", "category": "Copões", "description": "Vodka com energético, o clássico do rolê. Escolha seu gelo de sabor.", "price": 18, "promoPrice": null, "stock": 60, "active": true, "featured": false, "needsIce": true, "color": "#3a7bff", "emoji": "⚡", "image": "" },
-    { "id": "p_whitehorse", "name": "Copão White Horse + Energético", "category": "Copões", "description": "Whisky White Horse com energético e gelo de sabor.", "price": 20, "promoPrice": null, "stock": 40, "active": true, "featured": false, "needsIce": true, "color": "#d97a2b", "emoji": "🐎", "image": "" },
-    { "id": "p_caipi", "name": "Copão Caipirinha de Praia", "category": "Copões", "description": "Cachaça ou vodka com limão, maracujá ou morango amassados na hora.", "price": 16, "promoPrice": null, "stock": 40, "active": true, "featured": false, "needsIce": true, "color": "#8bd450", "emoji": "🍋", "image": "" },
-    { "id": "p_combo_red", "name": "Combo Red Label + 4 Energéticos", "category": "Combos", "description": "Garrafa de Red Label 1L + 4 energéticos 2L + saco de gelo de sabor.", "price": 189.9, "promoPrice": null, "stock": 10, "active": true, "featured": true, "needsIce": true, "color": "#c8102e", "emoji": "🎁", "image": "" },
-    { "id": "p_combo_vodka", "name": "Combo Vodka + 4 Energéticos", "category": "Combos", "description": "Vodka 1L + 4 energéticos 2L + saco de gelo de sabor.", "price": 99.9, "promoPrice": null, "stock": 10, "active": true, "featured": false, "needsIce": true, "color": "#3a7bff", "emoji": "🎁", "image": "" },
-    { "id": "p_garrafa_red", "name": "Red Label 1L", "category": "Garrafas", "description": "Garrafa fechada.", "price": 129.9, "promoPrice": null, "stock": 8, "active": true, "featured": false, "needsIce": false, "color": "#c8102e", "emoji": "🍾", "image": "" },
-    { "id": "p_cerveja", "name": "Cerveja Lata 350ml", "category": "Cervejas", "description": "Estalando de gelada.", "price": 6, "promoPrice": null, "stock": 120, "active": true, "featured": false, "needsIce": false, "color": "#f5c400", "emoji": "🍺", "image": "" },
-    { "id": "p_energetico", "name": "Energético 2L", "category": "Energéticos & Outros", "description": "Energético 2 litros.", "price": 14, "promoPrice": null, "stock": 40, "active": true, "featured": false, "needsIce": false, "color": "#2bd1ff", "emoji": "⚡", "image": "" },
-    { "id": "p_gelo", "name": "Saco de Gelo de Sabor", "category": "Energéticos & Outros", "description": "Pacote de gelo saborizado — escolha o sabor.", "price": 8, "promoPrice": null, "stock": 50, "active": true, "featured": false, "needsIce": true, "color": "#7fd6ff", "emoji": "🧊", "image": "" }
-  ],
-  "flavors": [
-    { "id": "f_coco", "name": "Coco", "color": "#f4efe6", "price": 0, "stock": 100, "active": true },
-    { "id": "f_maracuja", "name": "Maracujá", "color": "#f5c400", "price": 0, "stock": 100, "active": true },
-    { "id": "f_melancia", "name": "Melancia", "color": "#ff4d6d", "price": 0, "stock": 100, "active": true },
-    { "id": "f_morango", "name": "Morango", "color": "#e3123f", "price": 0, "stock": 100, "active": true },
-    { "id": "f_macaverde", "name": "Maçã Verde", "color": "#7ed957", "price": 0, "stock": 100, "active": true },
-    { "id": "f_limao", "name": "Limão", "color": "#b6e33b", "price": 0, "stock": 100, "active": true },
-    { "id": "f_menta", "name": "Menta", "color": "#3ddbb0", "price": 0, "stock": 100, "active": true },
-    { "id": "f_abacaxi", "name": "Abacaxi", "color": "#ffd23f", "price": 0, "stock": 100, "active": true },
-    { "id": "f_uva", "name": "Uva", "color": "#8e44ad", "price": 0, "stock": 100, "active": true },
-    { "id": "f_tutti", "name": "Tutti-Frutti", "color": "#ff7eb6", "price": 0, "stock": 100, "active": true },
-    { "id": "f_blue", "name": "Blue Ice (Hortelã Azul)", "color": "#2f8cff", "price": 1, "stock": 100, "active": true }
-  ]
+  {
+   "id": "p_copao_copao_old_bend",
+   "name": "Copão Old Bend",
+   "category": "Copão Whisky",
+   "description": "Com energético e gelo de sabor.",
+   "price": 10,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": true,
+   "color": "#7a4a1c",
+   "emoji": "🥃",
+   "image": "",
+   "options": [
+    {
+     "name": "Tamanho do copo",
+     "choices": [
+      {
+       "label": "550 ml",
+       "price": 0
+      },
+      {
+       "label": "770 ml",
+       "price": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p_copao_copao_passport",
+   "name": "Copão Passport",
+   "category": "Copão Whisky",
+   "description": "Com energético e gelo de sabor.",
+   "price": 15,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": true,
+   "color": "#1f7a3a",
+   "emoji": "🥃",
+   "image": "",
+   "options": [
+    {
+     "name": "Tamanho do copo",
+     "choices": [
+      {
+       "label": "550 ml",
+       "price": 0
+      },
+      {
+       "label": "770 ml",
+       "price": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p_copao_copao_black_white",
+   "name": "Copão Black & White",
+   "category": "Copão Whisky",
+   "description": "Com energético e gelo de sabor.",
+   "price": 16,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": true,
+   "color": "#e9e4d8",
+   "emoji": "🥃",
+   "image": "",
+   "options": [
+    {
+     "name": "Tamanho do copo",
+     "choices": [
+      {
+       "label": "550 ml",
+       "price": 0
+      },
+      {
+       "label": "770 ml",
+       "price": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p_copao_copao_ballantine_s",
+   "name": "Copão Ballantine's",
+   "category": "Copão Whisky",
+   "description": "Com energético e gelo de sabor.",
+   "price": 20,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": true,
+   "color": "#b8862b",
+   "emoji": "🥃",
+   "image": "",
+   "options": [
+    {
+     "name": "Tamanho do copo",
+     "choices": [
+      {
+       "label": "550 ml",
+       "price": 0
+      },
+      {
+       "label": "770 ml",
+       "price": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p_copao_copao_white_horse",
+   "name": "Copão White Horse",
+   "category": "Copão Whisky",
+   "description": "Com energético e gelo de sabor.",
+   "price": 22,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": true,
+   "needsIce": true,
+   "color": "#d97a2b",
+   "emoji": "🥃",
+   "image": "",
+   "options": [
+    {
+     "name": "Tamanho do copo",
+     "choices": [
+      {
+       "label": "550 ml",
+       "price": 0
+      },
+      {
+       "label": "770 ml",
+       "price": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p_copao_copao_red_label",
+   "name": "Copão Red Label",
+   "category": "Copão Whisky",
+   "description": "Com energético e gelo de sabor.",
+   "price": 25,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": true,
+   "needsIce": true,
+   "color": "#c8102e",
+   "emoji": "🥃",
+   "image": "",
+   "options": [
+    {
+     "name": "Tamanho do copo",
+     "choices": [
+      {
+       "label": "550 ml",
+       "price": 0
+      },
+      {
+       "label": "770 ml",
+       "price": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p_copao_copao_jack_daniel_s",
+   "name": "Copão Jack Daniel's",
+   "category": "Copão Whisky",
+   "description": "Com energético e gelo de sabor.",
+   "price": 30,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": true,
+   "needsIce": true,
+   "color": "#1b1b1b",
+   "emoji": "🥃",
+   "image": "",
+   "options": [
+    {
+     "name": "Tamanho do copo",
+     "choices": [
+      {
+       "label": "550 ml",
+       "price": 0
+      },
+      {
+       "label": "770 ml",
+       "price": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p_copao_copao_black_label",
+   "name": "Copão Black Label",
+   "category": "Copão Whisky",
+   "description": "Com energético e gelo de sabor.",
+   "price": 35,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": true,
+   "color": "#111111",
+   "emoji": "🥃",
+   "image": "",
+   "options": [
+    {
+     "name": "Tamanho do copo",
+     "choices": [
+      {
+       "label": "550 ml",
+       "price": 0
+      },
+      {
+       "label": "770 ml",
+       "price": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p_copao_copao_old_parr",
+   "name": "Copão Old Parr",
+   "category": "Copão Whisky",
+   "description": "Com energético e gelo de sabor.",
+   "price": 35,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": true,
+   "color": "#8a5a2b",
+   "emoji": "🥃",
+   "image": "",
+   "options": [
+    {
+     "name": "Tamanho do copo",
+     "choices": [
+      {
+       "label": "550 ml",
+       "price": 0
+      },
+      {
+       "label": "770 ml",
+       "price": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p_copao_copao_buchanan_s_delux",
+   "name": "Copão Buchanan's Deluxe",
+   "category": "Copão Whisky",
+   "description": "Com energético e gelo de sabor.",
+   "price": 35,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": true,
+   "color": "#2b4a8a",
+   "emoji": "🥃",
+   "image": "",
+   "options": [
+    {
+     "name": "Tamanho do copo",
+     "choices": [
+      {
+       "label": "550 ml",
+       "price": 0
+      },
+      {
+       "label": "770 ml",
+       "price": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p_copao_copao_gold_label",
+   "name": "Copão Gold Label",
+   "category": "Copão Whisky",
+   "description": "Com energético e gelo de sabor.",
+   "price": 50,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": true,
+   "needsIce": true,
+   "color": "#d4af37",
+   "emoji": "🥃",
+   "image": "",
+   "options": [
+    {
+     "name": "Tamanho do copo",
+     "choices": [
+      {
+       "label": "550 ml",
+       "price": 0
+      },
+      {
+       "label": "770 ml",
+       "price": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p_copao_copao_gin_eternity",
+   "name": "Copão Gin Eternity",
+   "category": "Copão Gin",
+   "description": "Com energético e gelo de sabor.",
+   "price": 12,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": true,
+   "needsIce": true,
+   "color": "#f4c542",
+   "emoji": "🍸",
+   "image": "",
+   "options": [
+    {
+     "name": "Tamanho do copo",
+     "choices": [
+      {
+       "label": "550 ml",
+       "price": 0
+      },
+      {
+       "label": "770 ml",
+       "price": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p_copao_copao_gin_rocks",
+   "name": "Copão Gin Rocks",
+   "category": "Copão Gin",
+   "description": "Com energético e gelo de sabor.",
+   "price": 12,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": true,
+   "color": "#36c9b4",
+   "emoji": "🍸",
+   "image": "",
+   "options": [
+    {
+     "name": "Tamanho do copo",
+     "choices": [
+      {
+       "label": "550 ml",
+       "price": 0
+      },
+      {
+       "label": "770 ml",
+       "price": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p_copao_copao_gin_gordon_s",
+   "name": "Copão Gin Gordon's",
+   "category": "Copão Gin",
+   "description": "Com energético e gelo de sabor.",
+   "price": 18,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": true,
+   "color": "#2f9e5b",
+   "emoji": "🍸",
+   "image": "",
+   "options": [
+    {
+     "name": "Tamanho do copo",
+     "choices": [
+      {
+       "label": "550 ml",
+       "price": 0
+      },
+      {
+       "label": "770 ml",
+       "price": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p_copao_copao_gin_bombay",
+   "name": "Copão Gin Bombay",
+   "category": "Copão Gin",
+   "description": "Com energético e gelo de sabor.",
+   "price": 22,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": true,
+   "color": "#2b7fd1",
+   "emoji": "🍸",
+   "image": "",
+   "options": [
+    {
+     "name": "Tamanho do copo",
+     "choices": [
+      {
+       "label": "550 ml",
+       "price": 0
+      },
+      {
+       "label": "770 ml",
+       "price": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p_copao_copao_gin_beefeater",
+   "name": "Copão Gin Beefeater",
+   "category": "Copão Gin",
+   "description": "Com energético e gelo de sabor.",
+   "price": 26,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": true,
+   "color": "#c8102e",
+   "emoji": "🍸",
+   "image": "",
+   "options": [
+    {
+     "name": "Tamanho do copo",
+     "choices": [
+      {
+       "label": "550 ml",
+       "price": 0
+      },
+      {
+       "label": "770 ml",
+       "price": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p_copao_copao_gin_tanqueray",
+   "name": "Copão Gin Tanqueray",
+   "category": "Copão Gin",
+   "description": "Com energético e gelo de sabor.",
+   "price": 32,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": true,
+   "color": "#1f6e43",
+   "emoji": "🍸",
+   "image": "",
+   "options": [
+    {
+     "name": "Tamanho do copo",
+     "choices": [
+      {
+       "label": "550 ml",
+       "price": 0
+      },
+      {
+       "label": "770 ml",
+       "price": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p_copao_copao_vodka_orloff",
+   "name": "Copão Vodka Orloff",
+   "category": "Copão Vodka",
+   "description": "Com energético e gelo de sabor.",
+   "price": 12,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": true,
+   "color": "#3a7bff",
+   "emoji": "⚡",
+   "image": "",
+   "options": [
+    {
+     "name": "Tamanho do copo",
+     "choices": [
+      {
+       "label": "550 ml",
+       "price": 0
+      },
+      {
+       "label": "770 ml",
+       "price": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p_copao_copao_vodka_smirnoff",
+   "name": "Copão Vodka Smirnoff",
+   "category": "Copão Vodka",
+   "description": "Com energético e gelo de sabor.",
+   "price": 16,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": true,
+   "needsIce": true,
+   "color": "#e5262b",
+   "emoji": "⚡",
+   "image": "",
+   "options": [
+    {
+     "name": "Tamanho do copo",
+     "choices": [
+      {
+       "label": "550 ml",
+       "price": 0
+      },
+      {
+       "label": "770 ml",
+       "price": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p_copao_copao_vodka_absolut",
+   "name": "Copão Vodka Absolut",
+   "category": "Copão Vodka",
+   "description": "Com energético e gelo de sabor.",
+   "price": 24,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": true,
+   "color": "#5aa9ff",
+   "emoji": "⚡",
+   "image": "",
+   "options": [
+    {
+     "name": "Tamanho do copo",
+     "choices": [
+      {
+       "label": "550 ml",
+       "price": 0
+      },
+      {
+       "label": "770 ml",
+       "price": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p_copao_copao_slush_busca_bris",
+   "name": "Copão Slush Busca Brisa",
+   "category": "Copão Diversos",
+   "description": "Com gelo de sabor.",
+   "price": 14,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": true,
+   "color": "#ff5fa2",
+   "emoji": "🧊",
+   "image": "",
+   "options": [
+    {
+     "name": "Tamanho do copo",
+     "choices": [
+      {
+       "label": "550 ml",
+       "price": 0
+      },
+      {
+       "label": "770 ml",
+       "price": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p_copao_copao_mansao_maromba",
+   "name": "Copão Mansão Maromba",
+   "category": "Copão Diversos",
+   "description": "Com gelo de sabor.",
+   "price": 12,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": true,
+   "color": "#ff3b6b",
+   "emoji": "👽",
+   "image": "",
+   "options": [
+    {
+     "name": "Tamanho do copo",
+     "choices": [
+      {
+       "label": "550 ml",
+       "price": 0
+      },
+      {
+       "label": "770 ml",
+       "price": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p_copao_copao_busca_brisa",
+   "name": "Copão Busca Brisa",
+   "category": "Copão Diversos",
+   "description": "Com gelo de sabor.",
+   "price": 14,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": true,
+   "color": "#ff8a00",
+   "emoji": "🌀",
+   "image": "",
+   "options": [
+    {
+     "name": "Tamanho do copo",
+     "choices": [
+      {
+       "label": "550 ml",
+       "price": 0
+      },
+      {
+       "label": "770 ml",
+       "price": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p_copao_copao_bob_pinga",
+   "name": "Copão Bob Pinga",
+   "category": "Copão Diversos",
+   "description": "Com gelo de sabor.",
+   "price": 12,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": true,
+   "color": "#9be15d",
+   "emoji": "🥤",
+   "image": "",
+   "options": [
+    {
+     "name": "Tamanho do copo",
+     "choices": [
+      {
+       "label": "550 ml",
+       "price": 0
+      },
+      {
+       "label": "770 ml",
+       "price": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p_copao_copao_morita_tequila",
+   "name": "Copão Morita Tequila",
+   "category": "Copão Diversos",
+   "description": "Com gelo de sabor.",
+   "price": 14,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": true,
+   "color": "#ffd23f",
+   "emoji": "🌵",
+   "image": "",
+   "options": [
+    {
+     "name": "Tamanho do copo",
+     "choices": [
+      {
+       "label": "550 ml",
+       "price": 0
+      },
+      {
+       "label": "770 ml",
+       "price": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p_copao_copao_vinho_tinto",
+   "name": "Copão Vinho Tinto",
+   "category": "Copão Diversos",
+   "description": "Com gelo de sabor.",
+   "price": 14,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": true,
+   "color": "#7b1e3a",
+   "emoji": "🍷",
+   "image": "",
+   "options": [
+    {
+     "name": "Tamanho do copo",
+     "choices": [
+      {
+       "label": "550 ml",
+       "price": 0
+      },
+      {
+       "label": "770 ml",
+       "price": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p_especi_licor_43_schweppes_ci",
+   "name": "Licor 43 + Schweppes Citrus",
+   "category": "Especiais",
+   "description": "Licor 43 com Schweppes Citrus e gelo.",
+   "price": 35,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": true,
+   "needsIce": true,
+   "color": "#f2b134",
+   "emoji": "✨",
+   "image": "",
+   "options": [
+    {
+     "name": "Tamanho do copo",
+     "choices": [
+      {
+       "label": "550 ml",
+       "price": 0
+      },
+      {
+       "label": "770 ml",
+       "price": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p_especi_ballena_com_morango_e",
+   "name": "Ballena com morango e leite condensado",
+   "category": "Especiais",
+   "description": "Ballena com morango macerado e leite condensado.",
+   "price": 38,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": true,
+   "needsIce": false,
+   "color": "#e5262b",
+   "emoji": "🍓",
+   "image": "",
+   "options": [
+    {
+     "name": "Tamanho do copo",
+     "choices": [
+      {
+       "label": "550 ml",
+       "price": 0
+      },
+      {
+       "label": "770 ml",
+       "price": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p_especi_skol_beats_com_morang",
+   "name": "Skol Beats com morango e leite condensado",
+   "category": "Especiais",
+   "description": "Skol Beats com morango macerado e leite condensado.",
+   "price": 20,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#2b5fd1",
+   "emoji": "🍓",
+   "image": "",
+   "options": [
+    {
+     "name": "Tamanho do copo",
+     "choices": [
+      {
+       "label": "550 ml",
+       "price": 0
+      },
+      {
+       "label": "770 ml",
+       "price": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p_especi_caipirinha",
+   "name": "Caipirinha",
+   "category": "Especiais",
+   "description": "Caipirinha feita na hora.",
+   "price": 17,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#8bd450",
+   "emoji": "🍋",
+   "image": "",
+   "options": [
+    {
+     "name": "Tamanho do copo",
+     "choices": [
+      {
+       "label": "550 ml",
+       "price": 0
+      },
+      {
+       "label": "770 ml",
+       "price": 3
+      }
+     ]
+    },
+    {
+     "name": "Sabor",
+     "choices": [
+      {
+       "label": "Limão",
+       "price": 0
+      },
+      {
+       "label": "Morango",
+       "price": 0
+      },
+      {
+       "label": "Maracujá",
+       "price": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p_especi_batida",
+   "name": "Batida",
+   "category": "Especiais",
+   "description": "Batida cremosa feita na hora.",
+   "price": 20,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#ffb347",
+   "emoji": "🥭",
+   "image": "",
+   "options": [
+    {
+     "name": "Tamanho do copo",
+     "choices": [
+      {
+       "label": "550 ml",
+       "price": 0
+      },
+      {
+       "label": "770 ml",
+       "price": 3
+      }
+     ]
+    },
+    {
+     "name": "Sabor",
+     "choices": [
+      {
+       "label": "Morango",
+       "price": 0
+      },
+      {
+       "label": "Maracujá",
+       "price": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p_especi_espanhola",
+   "name": "Espanhola",
+   "category": "Especiais",
+   "description": "Drink espanhola da casa.",
+   "price": 20,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#d6336c",
+   "emoji": "🍹",
+   "image": "",
+   "options": [
+    {
+     "name": "Tamanho do copo",
+     "choices": [
+      {
+       "label": "550 ml",
+       "price": 0
+      },
+      {
+       "label": "770 ml",
+       "price": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p_alcool_skol_beats",
+   "name": "Skol Beats",
+   "category": "Alcoólicos Diversos",
+   "description": "Gelada.",
+   "price": 10,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#2b5fd1",
+   "emoji": "💙",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_alcool_smirnoff_ice",
+   "name": "Smirnoff Ice",
+   "category": "Alcoólicos Diversos",
+   "description": "Gelada.",
+   "price": 12,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#c9d6e3",
+   "emoji": "🧊",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_alcool_ice_syn_et",
+   "name": "Ice Syn ET",
+   "category": "Alcoólicos Diversos",
+   "description": "Gelada.",
+   "price": 7,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#7fd6ff",
+   "emoji": "🧊",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_alcool_pink_moon",
+   "name": "Pink Moon",
+   "category": "Alcoólicos Diversos",
+   "description": "Gelada.",
+   "price": 10,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#ff7eb6",
+   "emoji": "🌙",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_alcool_pitu_bananinha",
+   "name": "Pitu Bananinha",
+   "category": "Alcoólicos Diversos",
+   "description": "Gelada.",
+   "price": 8,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#ffd23f",
+   "emoji": "🍌",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_cervej_itaipava_big_latao",
+   "name": "Itaipava Big Latão",
+   "category": "Cervejas",
+   "description": "Estalando de gelada.",
+   "price": 8,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#f5c400",
+   "emoji": "🍺",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_cervej_amstel_latao",
+   "name": "Amstel Latão",
+   "category": "Cervejas",
+   "description": "Estalando de gelada.",
+   "price": 8,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#f5c400",
+   "emoji": "🍺",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_cervej_budweiser_lata",
+   "name": "Budweiser Lata",
+   "category": "Cervejas",
+   "description": "Estalando de gelada.",
+   "price": 8,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#f5c400",
+   "emoji": "🍺",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_cervej_heineken_lata",
+   "name": "Heineken Lata",
+   "category": "Cervejas",
+   "description": "Estalando de gelada.",
+   "price": 10,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#f5c400",
+   "emoji": "🍺",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_cervej_corona_long_neck",
+   "name": "Corona Long Neck",
+   "category": "Cervejas",
+   "description": "Estalando de gelada.",
+   "price": 12,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#f5c400",
+   "emoji": "🍺",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_cervej_budweiser_long_neck",
+   "name": "Budweiser Long Neck",
+   "category": "Cervejas",
+   "description": "Estalando de gelada.",
+   "price": 10,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#f5c400",
+   "emoji": "🍺",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_cervej_heineken_long_neck",
+   "name": "Heineken Long Neck",
+   "category": "Cervejas",
+   "description": "Estalando de gelada.",
+   "price": 12,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#f5c400",
+   "emoji": "🍺",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_cervej_imperio_ultra_long_ne",
+   "name": "Império Ultra Long Neck",
+   "category": "Cervejas",
+   "description": "Estalando de gelada.",
+   "price": 10,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#f5c400",
+   "emoji": "🍺",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_cervej_stella_artois_long_ne",
+   "name": "Stella Artois Long Neck",
+   "category": "Cervejas",
+   "description": "Estalando de gelada.",
+   "price": 10,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#f5c400",
+   "emoji": "🍺",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_cervej_stella_pure_gold_long",
+   "name": "Stella Pure Gold Long Neck",
+   "category": "Cervejas",
+   "description": "Estalando de gelada.",
+   "price": 12,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#f5c400",
+   "emoji": "🍺",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_nao_al_agua_mineral",
+   "name": "Água Mineral",
+   "category": "Não Alcoólicos",
+   "description": "",
+   "price": 3,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#7fd6ff",
+   "emoji": "💧",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_nao_al_agua_com_gas",
+   "name": "Água com Gás",
+   "category": "Não Alcoólicos",
+   "description": "",
+   "price": 4,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#7fd6ff",
+   "emoji": "💧",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_nao_al_agua_de_coco_500_ml",
+   "name": "Água de Coco 500 ml",
+   "category": "Não Alcoólicos",
+   "description": "",
+   "price": 10,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#9be15d",
+   "emoji": "🥥",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_nao_al_refrigerante_lata",
+   "name": "Refrigerante Lata",
+   "category": "Não Alcoólicos",
+   "description": "",
+   "price": 5,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#e5262b",
+   "emoji": "🥤",
+   "image": "",
+   "options": [
+    {
+     "name": "Sabor",
+     "choices": [
+      {
+       "label": "Coca-Cola",
+       "price": 0
+      },
+      {
+       "label": "Fanta",
+       "price": 0
+      },
+      {
+       "label": "Sprite",
+       "price": 0
+      },
+      {
+       "label": "Guaraná",
+       "price": 0
+      },
+      {
+       "label": "Coca Zero",
+       "price": 0
+      },
+      {
+       "label": "Guaraná Zero",
+       "price": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p_nao_al_refrigerante_1_l",
+   "name": "Refrigerante 1 L",
+   "category": "Não Alcoólicos",
+   "description": "",
+   "price": 10,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#e5262b",
+   "emoji": "🥤",
+   "image": "",
+   "options": [
+    {
+     "name": "Sabor",
+     "choices": [
+      {
+       "label": "Guaraná",
+       "price": 0
+      },
+      {
+       "label": "Coca-Cola",
+       "price": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p_nao_al_schweppes",
+   "name": "Schweppes",
+   "category": "Não Alcoólicos",
+   "description": "",
+   "price": 5,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#f2e14b",
+   "emoji": "🫧",
+   "image": "",
+   "options": [
+    {
+     "name": "Sabor",
+     "choices": [
+      {
+       "label": "Citrus",
+       "price": 0
+      },
+      {
+       "label": "Tônica",
+       "price": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p_nao_al_h2oh",
+   "name": "H2OH!",
+   "category": "Não Alcoólicos",
+   "description": "",
+   "price": 7,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#b6e33b",
+   "emoji": "🍋",
+   "image": "",
+   "options": [
+    {
+     "name": "Sabor",
+     "choices": [
+      {
+       "label": "Limão",
+       "price": 0
+      },
+      {
+       "label": "Limoneto",
+       "price": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p_nao_al_suco_yolo_laranja_1_l",
+   "name": "Suco Yolo Laranja 1 L",
+   "category": "Não Alcoólicos",
+   "description": "",
+   "price": 10,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#ff8a00",
+   "emoji": "🍊",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_nao_al_red_bull_250_ml",
+   "name": "Red Bull 250 ml",
+   "category": "Não Alcoólicos",
+   "description": "",
+   "price": 14,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#2b4a8a",
+   "emoji": "🐂",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_nao_al_monster_latao",
+   "name": "Monster Latão",
+   "category": "Não Alcoólicos",
+   "description": "",
+   "price": 16,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#2bd14b",
+   "emoji": "👹",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_nao_al_energetico_baly_2_l",
+   "name": "Energético Baly 2 L",
+   "category": "Não Alcoólicos",
+   "description": "",
+   "price": 22,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#ff3b6b",
+   "emoji": "⚡",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_nao_al_energetico_red_horse_",
+   "name": "Energético Red Horse 2 L",
+   "category": "Não Alcoólicos",
+   "description": "",
+   "price": 18,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#ffb000",
+   "emoji": "🐎",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_garraf_whisky_black_stone",
+   "name": "Whisky Black Stone",
+   "category": "Garrafas",
+   "description": "Garrafa fechada.",
+   "price": 35,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#3b2a1a",
+   "emoji": "🥃",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_garraf_whisky_old_bend",
+   "name": "Whisky Old Bend",
+   "category": "Garrafas",
+   "description": "Garrafa fechada.",
+   "price": 38,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#7a4a1c",
+   "emoji": "🥃",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_garraf_whisky_passport",
+   "name": "Whisky Passport",
+   "category": "Garrafas",
+   "description": "Garrafa fechada.",
+   "price": 60,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#1f7a3a",
+   "emoji": "🥃",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_garraf_whisky_black_white",
+   "name": "Whisky Black & White",
+   "category": "Garrafas",
+   "description": "Garrafa fechada.",
+   "price": 82,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#e9e4d8",
+   "emoji": "🥃",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_garraf_whisky_ballantine_s",
+   "name": "Whisky Ballantine's",
+   "category": "Garrafas",
+   "description": "Garrafa fechada.",
+   "price": 88,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#b8862b",
+   "emoji": "🥃",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_garraf_whisky_white_horse",
+   "name": "Whisky White Horse",
+   "category": "Garrafas",
+   "description": "Garrafa fechada.",
+   "price": 95,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#d97a2b",
+   "emoji": "🥃",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_garraf_whisky_red_label",
+   "name": "Whisky Red Label",
+   "category": "Garrafas",
+   "description": "Garrafa fechada.",
+   "price": 120,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#c8102e",
+   "emoji": "🥃",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_garraf_whisky_jack_daniel_s",
+   "name": "Whisky Jack Daniel's",
+   "category": "Garrafas",
+   "description": "Garrafa fechada.",
+   "price": 148,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#1b1b1b",
+   "emoji": "🥃",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_garraf_whisky_black_label",
+   "name": "Whisky Black Label",
+   "category": "Garrafas",
+   "description": "Garrafa fechada.",
+   "price": 195,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#111111",
+   "emoji": "🥃",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_garraf_whisky_old_parr",
+   "name": "Whisky Old Parr",
+   "category": "Garrafas",
+   "description": "Garrafa fechada.",
+   "price": 140,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#8a5a2b",
+   "emoji": "🥃",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_garraf_whisky_buchanan_s_del",
+   "name": "Whisky Buchanan's Deluxe",
+   "category": "Garrafas",
+   "description": "Garrafa fechada.",
+   "price": 230,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#2b4a8a",
+   "emoji": "🥃",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_garraf_whisky_gold_label",
+   "name": "Whisky Gold Label",
+   "category": "Garrafas",
+   "description": "Garrafa fechada.",
+   "price": 260,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#d4af37",
+   "emoji": "🥃",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_garraf_gin_eternity",
+   "name": "Gin Eternity",
+   "category": "Garrafas",
+   "description": "Garrafa fechada.",
+   "price": 35,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#f4c542",
+   "emoji": "🍸",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_garraf_gin_rocks",
+   "name": "Gin Rocks",
+   "category": "Garrafas",
+   "description": "Garrafa fechada.",
+   "price": 35,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#36c9b4",
+   "emoji": "🍸",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_garraf_gin_gordon_s",
+   "name": "Gin Gordon's",
+   "category": "Garrafas",
+   "description": "Garrafa fechada.",
+   "price": 90,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#2f9e5b",
+   "emoji": "🍸",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_garraf_gin_bombay",
+   "name": "Gin Bombay",
+   "category": "Garrafas",
+   "description": "Garrafa fechada.",
+   "price": 100,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#2b7fd1",
+   "emoji": "🍸",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_garraf_gin_beefeater",
+   "name": "Gin Beefeater",
+   "category": "Garrafas",
+   "description": "Garrafa fechada.",
+   "price": 120,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#c8102e",
+   "emoji": "🍸",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_garraf_gin_tanqueray",
+   "name": "Gin Tanqueray",
+   "category": "Garrafas",
+   "description": "Garrafa fechada.",
+   "price": 150,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#1f6e43",
+   "emoji": "🍸",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_garraf_vodka_orloff",
+   "name": "Vodka Orloff",
+   "category": "Garrafas",
+   "description": "Garrafa fechada.",
+   "price": 65,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#3a7bff",
+   "emoji": "🍾",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_garraf_vodka_smirnoff",
+   "name": "Vodka Smirnoff",
+   "category": "Garrafas",
+   "description": "Garrafa fechada.",
+   "price": 70,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#e5262b",
+   "emoji": "🍾",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_garraf_vodka_absolut",
+   "name": "Vodka Absolut",
+   "category": "Garrafas",
+   "description": "Garrafa fechada.",
+   "price": 110,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#5aa9ff",
+   "emoji": "🍾",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_gelo_gelo_filtrado",
+   "name": "Gelo Filtrado",
+   "category": "Gelo",
+   "description": "Saco de gelo filtrado.",
+   "price": 10,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": false,
+   "color": "#bfefff",
+   "emoji": "🧊",
+   "image": "",
+   "options": []
+  },
+  {
+   "id": "p_gelo_gelo_saborizado",
+   "name": "Gelo Saborizado",
+   "category": "Gelo",
+   "description": "Escolha o sabor do gelo.",
+   "price": 4,
+   "promoPrice": null,
+   "stock": 999,
+   "active": true,
+   "featured": false,
+   "needsIce": true,
+   "color": "#7fd6ff",
+   "emoji": "🧊",
+   "image": "",
+   "options": []
+  }
+ ],
+ "flavors": [
+  {
+   "id": "f_coco",
+   "name": "Coco",
+   "color": "#f4efe6",
+   "price": 0,
+   "stock": 100,
+   "active": true
+  },
+  {
+   "id": "f_maracuja",
+   "name": "Maracujá",
+   "color": "#f5c400",
+   "price": 0,
+   "stock": 100,
+   "active": true
+  },
+  {
+   "id": "f_melancia",
+   "name": "Melancia",
+   "color": "#ff4d6d",
+   "price": 0,
+   "stock": 100,
+   "active": true
+  },
+  {
+   "id": "f_morango",
+   "name": "Morango",
+   "color": "#e3123f",
+   "price": 0,
+   "stock": 100,
+   "active": true
+  },
+  {
+   "id": "f_macaverde",
+   "name": "Maçã Verde",
+   "color": "#7ed957",
+   "price": 0,
+   "stock": 100,
+   "active": true
+  },
+  {
+   "id": "f_limao",
+   "name": "Limão",
+   "color": "#b6e33b",
+   "price": 0,
+   "stock": 100,
+   "active": true
+  },
+  {
+   "id": "f_menta",
+   "name": "Menta",
+   "color": "#3ddbb0",
+   "price": 0,
+   "stock": 100,
+   "active": true
+  },
+  {
+   "id": "f_abacaxi",
+   "name": "Abacaxi",
+   "color": "#ffd23f",
+   "price": 0,
+   "stock": 100,
+   "active": true
+  },
+  {
+   "id": "f_uva",
+   "name": "Uva",
+   "color": "#8e44ad",
+   "price": 0,
+   "stock": 100,
+   "active": true
+  },
+  {
+   "id": "f_tutti",
+   "name": "Tutti-Frutti",
+   "color": "#ff7eb6",
+   "price": 0,
+   "stock": 100,
+   "active": true
+  },
+  {
+   "id": "f_blue",
+   "name": "Blue Ice (Hortelã Azul)",
+   "color": "#2f8cff",
+   "price": 1,
+   "stock": 100,
+   "active": true
+  }
+ ]
 }

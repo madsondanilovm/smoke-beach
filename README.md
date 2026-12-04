@@ -1,6 +1,6 @@
-# 🌴 Session Beach — Adega & Copão
+# 💨 Smoke — Adega & Copão (Vergel do Lago, Maceió)
 
-Site da Session Beach: cardápio de bebidas com **gelo de sabor**, pedido direto no **WhatsApp**, **bate-papo global** com moderação, **painel admin** e **música eletrônica** tocando no site.
+Site da Smoke (antes Session Beach): cardápio de bebidas com **gelo de sabor**, pedido direto no **WhatsApp**, **bate-papo global** com moderação, **painel admin** e **música eletrônica** tocando no site.
 
 - Feito em **Node.js puro** (nenhuma dependência pra instalar: nada de `npm install`).
 - A música é **gerada ao vivo no navegador** (sintetizador Web Audio), então não tem arquivo MP3 nem problema de direito autoral.
