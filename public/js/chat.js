@@ -226,7 +226,12 @@
     const li = e.target.closest('li'); if (!li) return;
     openUser(li.dataset.sid, li.dataset.nick);
   });
-  $('#toggleUsers').addEventListener('click', () => $('#chatUsers').classList.toggle('open'));
+  // lista de quem está online (no celular abre por cima, com fundo escurecido)
+  const usersOpen = (on) => { $('#chatUsers').classList.toggle('open', on); $('#usersBg').classList.toggle('on', on); };
+  $('#toggleUsers').addEventListener('click', () => usersOpen(!$('#chatUsers').classList.contains('open')));
+  $('#closeUsers').addEventListener('click', () => usersOpen(false));
+  $('#usersBg').addEventListener('click', () => usersOpen(false));
+  $('#userList').addEventListener('click', () => { if (innerWidth <= 760) usersOpen(false); });
 
   /* ---------- Silenciado ---------- */
   let muteTimer;
