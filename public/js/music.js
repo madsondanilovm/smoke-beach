@@ -1,5 +1,5 @@
 /* =========================================================
-   SMOKE RADIO — faixa de entrada pelo YouTube + reggae e eletrônica gerados ao vivo
+   SMOKE RADIO — faixa de entrada (Deep by Nature) + reggae e eletrônica gerados ao vivo
    (Web Audio API: bateria, baixo, pads e lead sintetizados;
     nada de arquivo de áudio, nada de direito autoral)
    ========================================================= */
@@ -7,8 +7,8 @@
   'use strict';
 
   const STATIONS = [
-    // música de entrada: "Deep by Nature" (LATP Audio), tocada pelo player oficial do YouTube a partir de 0:28
-    { name: '🎵 Deep by Nature • LATP Audio', yt: 'XiyE12piNzs', start: 28 },
+    // música de entrada: "Deep by Nature" (LATP Audio), arquivo já cortado para começar no 0:28 da original; repete sem parar
+    { name: '🎵 Deep by Nature', file: '/audio/deep-by-nature.mp3' },
     // reggae na entrada: one drop (bumbo + aro no 3º tempo), guitarra no contratempo, órgão "bubble" e baixo redondo
     // reggae raiz (pegada clássica jamaicana, anos 70): one drop lento, menor, melódica e metais
     { name: '🦁 Roots Reggae', style: 'reggae', bpm: 72, seed: 7, scale: [0, 3, 5, 7, 10], root: 57, horns: true,
