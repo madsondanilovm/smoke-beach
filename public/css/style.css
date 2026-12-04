@@ -956,7 +956,7 @@ html { background-color: #0a0908; } body { background: transparent; }
 .nav { background: rgba(10, 9, 8, .78); border-bottom-color: rgba(255, 210, 63, .14); }
 .nav-brand img.nav-logo { height: 50px; width: auto; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .6)); transition: transform .3s; }
 .nav-brand:hover img.nav-logo { transform: rotate(-3deg) scale(1.05); }
-.ticker { background: repeating-linear-gradient(135deg, #ffd23f 0 22px, #f5c400 22px 44px); color: #120d00; }
+.ticker { background: linear-gradient(90deg, #ffd23f, #f5c400); color: #120d00; }
 
 .hero-logo-wrap { position: relative; width: min(520px, 88vw); margin: 0 auto 6px; animation: float 5s ease-in-out infinite; }
 .hero-logo-smk { position: relative; z-index: 1; width: 100%; height: auto; filter: drop-shadow(0 24px 40px rgba(0, 0, 0, .75)); }
