@@ -1140,6 +1140,8 @@ html, body { overflow-x: clip; }   /* nada "vaza" pro lado e a tela não fica mi
 .op-total b { font-size: 1.25rem; color: var(--yellow); }
 .op-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 .op-btns .btn { flex: 1; min-height: 46px; }
+.op-notes { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.op-notes .btn { flex: 1; }
 .btn-accept { background: linear-gradient(135deg, #2bd96b, #18a34a); color: #04200f; font-weight: 800; box-shadow: 0 10px 24px -10px rgba(37, 211, 102, .9); }
 
 /* alarme de pedido novo */

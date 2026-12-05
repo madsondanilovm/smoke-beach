@@ -116,6 +116,7 @@
         ${o.acceptedBy ? `<small class="muted">Aceito por ${esc(o.acceptedBy)}${o.updatedBy && o.updatedBy !== o.acceptedBy ? ` • atualizado por ${esc(o.updatedBy)}` : ''}</small>` : ''}
         ${o.refusedBy ? `<small class="muted">Recusado por ${esc(o.refusedBy)}${o.refuseReason ? ' — ' + esc(o.refuseReason) : ''}</small>` : ''}
         ${btns ? `<div class="op-btns">${btns}</div>` : ''}
+        ${s !== 'novo' && s !== 'recusado' ? `<div class="op-notes"><button class="btn btn-ghost btn-sm" data-act="nota-conta">🧾 Nota contabilidade</button>${ent ? '<button class="btn btn-ghost btn-sm" data-act="nota-entregador">🛵 Nota entregador</button>' : ''}</div>` : ''}
         ${paraEntregar(o) ? '<button class="btn btn-courier" data-act="entregador">🛵 ENVIAR DADOS DO CLIENTE PARA O ENTREGADOR</button>' : ''}
       </article>`;
   }
@@ -196,6 +197,8 @@
   async function act(id, action, quiet) {
     const o = orders.find((x) => x.id === id); if (!o) return;
     if (action === 'entregador') return openCourier(o);
+    if (action === 'nota-conta') return SB.printNotes(o, 'conta');
+    if (action === 'nota-entregador') return SB.printNotes(o, 'entregador');
     let reason;
     if (action === 'recusar') { reason = prompt(`Recusar o pedido #${id}? Diga o motivo (o cliente vai ver):`, 'Produto em falta'); if (reason === null) return; }
     try {
@@ -205,16 +208,24 @@
       lastIds = orders.filter((x) => x.status === 'novo').map((x) => x.id);
       render(); alarm(orders.filter((x) => x.status === 'novo'));
       // avisa o cliente pelo WhatsApp (abre a conversa pronta)
-      if (r.order.phone && (action === 'aceitar' || action === 'recusar')) {
+      const no = r.order, ent = no.mode === 'entrega';
+      if (action === 'aceitar' || (action === 'recusar' && no.phone)) {
         const text = action === 'aceitar'
-          ? `Olá, ${first(r.order.customer)}! Aqui é da Smoke! 💨 Seu pedido #${id} foi ACEITO e já está sendo preparado! Total: ${BRL(r.order.total)}.`
-          : `Olá, ${first(r.order.customer)}! Aqui é da Smoke. Infelizmente não conseguimos aceitar o seu pedido #${id}${reason ? ` (${reason})` : ''}. Desculpe! 🙏`;
+          ? `Olá, ${first(no.customer)}! Aqui é da Smoke! 💨 Seu pedido #${id} foi ACEITO e já está sendo preparado! Total: ${BRL(no.total)}.`
+          : `Olá, ${first(no.customer)}! Aqui é da Smoke. Infelizmente não conseguimos aceitar o seu pedido #${id}${reason ? ` (${reason})` : ''}. Desculpe! 🙏`;
         SB.openModal(`<div class="modal-body" style="text-align:center;padding:26px 20px">
           <div style="font-size:2.6rem">${action === 'aceitar' ? '✅' : '❌'}</div>
           <h3 style="margin:8px 0">Pedido #${esc(id)} ${action === 'aceitar' ? 'aceito' : 'recusado'}</h3>
-          <p class="muted">Quer avisar o cliente no WhatsApp?</p>
-          <a class="btn btn-wpp btn-block" href="${esc(wa(r.order.phone, text))}" target="_blank" rel="noopener" data-close>📱 Avisar ${esc(first(r.order.customer))}</a>
-          <button class="btn btn-ghost btn-block" style="margin-top:8px" data-close>Agora não</button></div>`);
+          ${action === 'aceitar' ? `
+            <p class="muted small" style="margin:0 0 8px">${ent ? 'Imprima as 2 notas: a da <b>contabilidade</b> (fica na loja) e a do <b>entregador</b> (vai com o pedido).' : 'Imprima a nota da <b>contabilidade</b> (fica na loja).'}</p>
+            <button class="btn btn-yellow btn-block" data-nota="ambas">🖨️ ${ent ? 'Imprimir as 2 notas' : 'Imprimir nota'}</button>
+            ${ent ? `<div class="op-notes" style="margin-top:6px"><button class="btn btn-ghost btn-sm" data-nota="conta">🧾 Só contabilidade</button><button class="btn btn-ghost btn-sm" data-nota="entregador">🛵 Só entregador</button></div>` : ''}
+            ${no.phone ? '<p class="muted" style="margin:14px 0 6px">Quer avisar o cliente no WhatsApp?</p>' : ''}` : '<p class="muted">Quer avisar o cliente no WhatsApp?</p>'}
+          ${no.phone ? `<a class="btn btn-wpp btn-block" href="${esc(wa(no.phone, text))}" target="_blank" rel="noopener">📱 Avisar ${esc(first(no.customer))}</a>` : ''}
+          <button class="btn btn-ghost btn-block" style="margin-top:8px" data-close>${action === 'aceitar' ? 'Fechar' : 'Agora não'}</button></div>`, (m) => {
+          m.querySelectorAll('[data-nota]').forEach((b) => b.addEventListener('click', () => SB.printNotes(no, b.dataset.nota)));
+          const w = m.querySelector('.btn-wpp'); if (w) w.addEventListener('click', () => { if (action === 'recusar') SB.closeModal(); });
+        });
       }
     } catch (e) { SB.toast(e.message, 'bad'); poll(); }
   }
