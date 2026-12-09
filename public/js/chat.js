@@ -22,7 +22,7 @@
   const RANK = { user: 0, submod: 1, mod: 2, admin: 3 };
   // loja oficial (login smoke): nome colorido + selo
   // 💻 selo PROGRAMADOR: o criador do site (nome branco brilhando)
-  const nickHtml = (nick, official, dev) => dev ? `<span class="dev-wrap"><span class="nick-dev">${esc(nick)}</span><span class="badge-dev" title="Programador e criador do site">programador do site</span></span>` : official ? `<span class="nick-official">${esc(nick)}</span><span class="badge-official" title="Conta oficial da loja">✔ OFICIAL</span>` : esc(nick);
+  const nickHtml = (nick, official, dev) => dev ? `<span class="dev-wrap"><span class="nick-dev">${esc(nick)}</span><span class="badge-dev" title="Programador e criador do site">programador</span></span>` : official ? `<span class="nick-official">${esc(nick)}</span><span class="badge-official" title="Conta oficial da loja">✔ OFICIAL</span>` : esc(nick);
   const roleTxt = (r) => { const n = state.me ? state.me.nick : ''; return state.me && state.me.dev ? '👑 ' + n + ' • 💻 programador' : r === 'admin' ? '👑 ' + n + ' • equipe' : r === 'mod' ? '🥈 ' + n + ' • moderador' : r === 'submod' ? '🥉 ' + n + ' • sub-mod' : 'você é ' + n; };
   function staffUi() {
     const r = state.me ? state.me.role : 'user';
