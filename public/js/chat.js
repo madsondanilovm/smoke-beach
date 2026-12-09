@@ -21,8 +21,9 @@
   const roleIcon = (r) => (r === 'admin' ? '<span class="crown c-gold" title="Admin">👑</span>' : r === 'mod' ? '<span class="crown c-silver" title="Moderador">👑</span>' : r === 'submod' ? '<span class="crown c-bronze" title="Sub-moderador">👑</span>' : '');
   const RANK = { user: 0, submod: 1, mod: 2, admin: 3 };
   // loja oficial (login smoke): nome colorido + selo
-  const nickHtml = (nick, official) => official ? `<span class="nick-official">${esc(nick)}</span><span class="badge-official" title="Conta oficial da loja">✔ OFICIAL</span>` : esc(nick);
-  const roleTxt = (r) => { const n = state.me ? state.me.nick : ''; return r === 'admin' ? '👑 ' + n + ' • equipe' : r === 'mod' ? '🥈 ' + n + ' • moderador' : r === 'submod' ? '🥉 ' + n + ' • sub-mod' : 'você é ' + n; };
+  // 💻 selo PROGRAMADOR: o criador do site (nome branco brilhando)
+  const nickHtml = (nick, official, dev) => dev ? `<span class="nick-dev">${esc(nick)}</span><span class="badge-dev" title="Programador e criador do site"><i>💻</i>PROGRAMADOR</span>` : official ? `<span class="nick-official">${esc(nick)}</span><span class="badge-official" title="Conta oficial da loja">✔ OFICIAL</span>` : esc(nick);
+  const roleTxt = (r) => { const n = state.me ? state.me.nick : ''; return state.me && state.me.dev ? '👑 ' + n + ' • 💻 programador' : r === 'admin' ? '👑 ' + n + ' • equipe' : r === 'mod' ? '🥈 ' + n + ' • moderador' : r === 'submod' ? '🥉 ' + n + ' • sub-mod' : 'você é ' + n; };
   function staffUi() {
     const r = state.me ? state.me.role : 'user';
     $('#clearChat').classList.toggle('hidden', r !== 'admin');
@@ -195,9 +196,9 @@
     } else {
       const mine = state.me && m.sid === state.me.sid;
       const canDel = state.me && (state.me.role === 'admin' || (state.me.role === 'mod' && (RANK[m.role] || 0) < RANK.mod));
-      el.className = m.type === 'announce' ? 'announce' : `msg ${mine ? 'mine' : ''} r-${m.role}-msg${m.official ? ' official-msg' : ''}`;
+      el.className = m.type === 'announce' ? 'announce' : `msg ${mine ? 'mine' : ''} r-${m.role}-msg${m.official ? ' official-msg' : ''}${m.dev ? ' dev-msg' : ''}`;
       el.innerHTML = `
-        <span class="who r-${esc(m.role)}" data-sid="${esc(m.sid)}" data-nick="${esc(m.nick)}">${roleIcon(m.role)}${m.type === 'announce' ? '📢 ' : ''}${nickHtml(m.nick, m.official)}</span><span class="time">${fmtTime(m.at)}</span>
+        <span class="who r-${esc(m.role)}" data-sid="${esc(m.sid)}" data-nick="${esc(m.nick)}">${roleIcon(m.role)}${m.type === 'announce' ? '📢 ' : ''}${nickHtml(m.nick, m.official, m.dev)}</span><span class="time">${fmtTime(m.at)}</span>
         <div class="txt">${linkify(m.text)}</div>
         ${canDel ? '<button class="del" title="Apagar mensagem">🗑️</button>' : ''}`;
     }
@@ -249,13 +250,13 @@
     $('#onlineCount').textContent = list.length;
     $('#onlineCount2').textContent = list.length;
     $('#onlineStrip').innerHTML = `<span class="os-count"><i></i>${list.length} online</span>` + list.map((u) => `
-      <button type="button" class="os-chip ${state.me && u.sid === state.me.sid ? 'me' : ''} ${u.official ? 'off' : ''}" data-sid="${esc(u.sid)}" data-nick="${esc(u.nick)}">
-        ${u.official ? '' : `<span class="av" style="background:${colorOf(u.nick)}">${esc(u.nick.slice(0, 1).toUpperCase())}</span>`}${roleIcon(u.role)}${nickHtml(u.nick, u.official)}${u.muted ? ' 🔇' : ''}
+      <button type="button" class="os-chip ${state.me && u.sid === state.me.sid ? 'me' : ''} ${u.official ? 'off' : ''} ${u.dev ? 'dev' : ''}" data-sid="${esc(u.sid)}" data-nick="${esc(u.nick)}">
+        ${u.official ? '' : `<span class="av" style="background:${colorOf(u.nick)}">${esc(u.nick.slice(0, 1).toUpperCase())}</span>`}${roleIcon(u.role)}${nickHtml(u.nick, u.official, u.dev)}${u.muted ? ' 🔇' : ''}
       </button>`).join('');
     $('#userList').innerHTML = list.map((u) => `
       <li data-sid="${esc(u.sid)}" data-nick="${esc(u.nick)}" class="${state.me && u.sid === state.me.sid ? 'me' : ''}">
         <span class="av" style="background:${colorOf(u.nick)}">${esc(u.nick.slice(0, 2).toUpperCase())}</span>
-        <span class="nm">${roleIcon(u.role)} ${nickHtml(u.nick, u.official)}</span>
+        <span class="nm">${roleIcon(u.role)} ${nickHtml(u.nick, u.official, u.dev)}</span>
         ${u.muted ? '<span title="Silenciado">🔇</span>' : ''}
       </li>`).join('');
   }
@@ -319,7 +320,8 @@
           ${role === 'mod' || role === 'submod' ? '<button class="btn btn-sm btn-outline" data-a="demote">Tirar o poder</button>' : ''}
         </div>
         <p class="muted small">Moderador (coroa prata): silencia, expulsa e bane. Sub-moderador (coroa bronze): só silencia.</p>` : ''}`;
-    } else if (role === 'admin') actions = '<p class="muted" style="text-align:center">👑 Administrador da Smoke</p>';
+    } else if (u && u.dev) actions = '<p class="muted" style="text-align:center">💻 Programador e criador do site da Smoke</p>';
+    else if (role === 'admin') actions = '<p class="muted" style="text-align:center">👑 Administrador da Smoke</p>';
     else if (role === 'mod') actions = '<p class="muted" style="text-align:center">🥈 Moderador do bate-papo</p>';
     else if (role === 'submod') actions = '<p class="muted" style="text-align:center">🥉 Sub-moderador do bate-papo</p>';
 
@@ -327,7 +329,7 @@
       <div class="user-menu">
         <div class="um-head">
           <div class="av" style="width:64px;height:64px;border-radius:50%;margin:0 auto 10px;display:grid;place-items:center;font-weight:800;font-size:1.3rem;color:#1a1100;background:${colorOf(nick || '?')}">${esc((nick || '?').slice(0, 2).toUpperCase())}</div>
-          <b>${roleIcon(role)} ${nickHtml(nick, u && u.official)}</b>
+          <b>${roleIcon(role)} ${nickHtml(nick, u && u.official, u && u.dev)}</b>
         </div>
         ${actions}
         <button class="btn btn-ghost" data-close>Fechar</button>

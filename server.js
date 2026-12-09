@@ -400,7 +400,7 @@ function onlineList() {
   for (const s of sessions.values()) {
     // quem minimizou o celular continua aparecendo (a sessão espera até 10 min)
     const m = db.chat.mutes[s.uid];
-    seen.set(s.sid, { sid: s.sid, nick: s.nick, role: s.role, official: !!s.official, muted: !!(m && (m.until === 0 || m.until > now())) });
+    seen.set(s.sid, { sid: s.sid, nick: s.nick, role: s.role, official: !!s.official, dev: !!s.owner, muted: !!(m && (m.until === 0 || m.until > now())) });
   }
   const order = { admin: 0, mod: 1, submod: 2, user: 3 };
   return [...seen.values()].sort((a, b) => order[a.role] - order[b.role] || a.nick.localeCompare(b.nick));
@@ -477,7 +477,7 @@ function chatJoin(req, body) {
   sessions.set(s.sid, s);
   // sessão sem conexão por 30s é descartada
   s.graceTimer = setTimeout(() => { if (!s.clients.size) sessions.delete(s.sid); }, 30000);
-  return { status: 200, data: { sid: s.sid, nick, role, official: s.official } };
+  return { status: 200, data: { sid: s.sid, nick, role, official: s.official, dev: !!s.owner } };
 }
 
 function endSession(s, announce = true, reason) {
@@ -507,7 +507,7 @@ function chatStream(req, res, sid) {
   res.write('retry: 3000\n\n');
   s.clients.add(res);
   sendTo(s, 'init', {
-    me: { sid: s.sid, nick: s.nick, role: s.role, official: !!s.official, muted: muteInfo(s.uid) },
+    me: { sid: s.sid, nick: s.nick, role: s.role, official: !!s.official, dev: !!s.owner, muted: muteInfo(s.uid) },
     history: db.chat.messages.filter((m) => m.at > now() - HISTORY_MS).slice(-150),
     online: onlineList()
   });
@@ -545,7 +545,7 @@ function chatSend(body) {
   }
   s.lastMsg = now();
   const isAnnounce = s.role === 'admin' && body.announce === true;
-  pushMessage({ id: uid('m'), type: isAnnounce ? 'announce' : 'user', sid: s.sid, nick: s.nick, role: s.role, official: !!s.official, text, at: now() });
+  pushMessage({ id: uid('m'), type: isAnnounce ? 'announce' : 'user', sid: s.sid, nick: s.nick, role: s.role, official: !!s.official, dev: !!s.owner, text, at: now() });
   return { status: 200, data: { ok: true } };
 }
 
