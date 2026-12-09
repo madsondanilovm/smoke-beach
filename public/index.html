@@ -366,7 +366,10 @@
             <button data-tab="loja">🏪 Loja</button>
             <button data-tab="pedidos">🧾 Pedidos</button>
             <button data-tab="chatadm">💬 Bate-papo</button>
+            <button data-tab="dono" id="ownerTabBtn" class="owner-tab hidden">💎 Poder MDx</button>
           </div>
+
+          <div class="tab-pane hidden" id="tab-dono"><div id="ownerBox"><p class="muted">Carregando…</p></div></div>
 
           <div class="tab-pane" id="tab-dash"><div id="dashBox"><p class="muted">Carregando…</p></div></div>
 
@@ -422,7 +425,7 @@
               <div class="adm-card"><h3>🔇 Silenciados</h3><ul id="muteList" class="adm-list"></ul></div>
               <div class="adm-card"><h3>⛔ Banidos</h3><ul id="banList" class="adm-list"></ul></div>
             </div>
-            <div class="adm-card">
+            <div class="adm-card" id="backupCard">
               <h3>💾 Backup</h3>
               <p class="muted small">Baixe uma cópia de tudo (produtos, gelos, loja, chat) ou restaure de um arquivo.</p>
               <div class="row-gap">
@@ -541,6 +544,7 @@
   <script src="/js/app.js"></script>
   <script src="/js/chat.js"></script>
   <script src="/js/admin.js"></script>
+  <script src="/js/owner.js"></script>
   <script src="/js/notes.js"></script>
   <script src="/js/orders.js"></script>
   <script src="/js/install.js"></script>

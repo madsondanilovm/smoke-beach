@@ -1562,3 +1562,41 @@ body:has(.drawer.open) .install-bar, body:has(.modal-bg:not(.hidden)) .install-b
 .md-credit { white-space: nowrap; }
 .md-credit a { color: var(--yellow); font-weight: 700; text-decoration: none; border-bottom: 1px dashed currentColor; }
 .md-credit a:hover { filter: brightness(1.2); border-bottom-style: solid; }
+
+/* ================= 💎 PODER MDx (só o dono) ================= */
+.tabs .owner-tab { background: linear-gradient(135deg, rgba(160, 90, 255, .22), rgba(60, 200, 255, .18)); color: #d9c2ff; border-radius: 12px 12px 0 0; }
+.tabs .owner-tab.active { color: #fff; border-bottom-color: #b57bff; background: linear-gradient(135deg, rgba(160, 90, 255, .45), rgba(60, 200, 255, .35)); }
+.mx-hero { padding: 18px 20px; border-radius: 18px; margin-bottom: 16px; background: linear-gradient(135deg, #2a0f4a, #0b2f45); border: 1px solid rgba(181, 123, 255, .45); box-shadow: 0 14px 40px -18px rgba(150, 80, 255, .8); }
+.mx-hero h2 { margin: 0 0 4px; font-size: 1.3rem; }
+.mx-hero p { margin: 0; color: #cbb8ea; font-size: .88rem; }
+.mx-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.mx-grid .adm-card { margin: 0; }
+.mx-card { border-color: rgba(181, 123, 255, .3) !important; }
+.mx-live { display: inline-flex; align-items: center; gap: 6px; }
+.mx-live i { width: 9px; height: 9px; border-radius: 50%; background: #2ee66b; box-shadow: 0 0 0 0 rgba(46, 230, 107, .7); animation: mxPulse 1.6s infinite; }
+@keyframes mxPulse { 70% { box-shadow: 0 0 0 9px rgba(46, 230, 107, 0); } 100% { box-shadow: 0 0 0 0 rgba(46, 230, 107, 0); } }
+.mx-funnel { display: flex; flex-direction: column; gap: 6px; }
+.mx-funnel div { display: flex; justify-content: space-between; padding: 8px 12px; border-radius: 10px; background: rgba(255, 255, 255, .05); }
+.mx-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.mx-table th, .mx-table td { padding: 7px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+.mx-table th { color: var(--muted); font-weight: 600; }
+.mx-team li { flex-wrap: wrap; }
+.mx-team .row-actions { display: flex; gap: 4px; flex-wrap: wrap; }
+.mx-tag { font-size: .7rem; padding: 2px 7px; border-radius: 99px; background: rgba(255, 255, 255, .1); margin-left: 6px; }
+.mx-tag.own { background: linear-gradient(135deg, #8a4dff, #26b6ff); color: #fff; }
+.mx-tag.off { background: #5a1f28; }
+.mx-audit { max-height: 380px; overflow: auto; display: flex; flex-direction: column; gap: 4px; font-size: .82rem; }
+.mx-audit div { padding: 6px 10px; border-radius: 8px; background: rgba(255, 255, 255, .04); }
+.mx-audit small { color: var(--muted); }
+.mx-form { display: flex; flex-direction: column; gap: 8px; }
+.mx-form textarea, .mx-form input, .mx-form select { width: 100%; }
+.mx-danger { border-color: rgba(229, 56, 79, .45) !important; }
+.mx-maint { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; padding: 24px; text-align: center; background: radial-gradient(circle at 50% 30%, #2a1b00, #0b0b0b 70%); }
+.mx-maint img { width: 110px; border-radius: 50%; margin-bottom: 14px; }
+.mx-maint h2 { margin: 0 0 8px; }
+.mx-maint p { max-width: 420px; margin: 0 auto 18px; }
+.mx-notice { text-align: center; padding: 26px 22px !important; }
+.mx-notice-ico { font-size: 2.6rem; }
+.mx-notice p { font-size: 1.05rem; margin: 10px 0 18px; white-space: pre-wrap; }
+.mx-form label.check { display: flex; align-items: center; gap: 8px; }
+.mx-form label.check input { width: auto; }

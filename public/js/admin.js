@@ -50,6 +50,7 @@
     $('#adminLogin').classList.toggle('hidden', !!SB.isTeam);
     $('#adminPanel').classList.toggle('hidden', !SB.isAdmin);
     if (SB.isTeam && !SB.isAdmin && location.hash === '#admin') { location.hash = '#pedidos'; return; }
+    $('#clearOrders').classList.toggle('hidden', !SB.isOwner); $('#backupCard').classList.toggle('hidden', !SB.isOwner);
     if (SB.isAdmin) { $('#whoAmI').textContent = SB.team && SB.team.name ? '• ' + SB.team.name : ''; renderPanel(); if (currentTab === 'dash') loadDash(); if (currentTab === 'estoque') loadStock(); }
   }
   SB.listeners.admin.push(showPanel);
@@ -69,6 +70,7 @@
     if (currentTab === 'loja') renderSettings();
     if (currentTab === 'dash') loadDash();
     if (currentTab === 'estoque') loadStock();
+    document.dispatchEvent(new CustomEvent('sb:admintab', { detail: currentTab }));
   });
 
   function renderPanel(fromStore) {

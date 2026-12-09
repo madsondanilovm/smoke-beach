@@ -215,7 +215,19 @@
     $('#menuAdminBar').classList.toggle('hidden', !SB.isAdmin);
   }
 
+  // 💎 modo manutenção (ligado pelo dono): clientes veem a tela de aviso; a equipe continua usando o site
+  function maintenanceScreen() {
+    const mt = SB.store.settings && SB.store.settings.maintenance;
+    let el = $('#mxMaint');
+    if (mt && mt.on && !SB.isTeam && location.hash !== '#admin') {
+      if (!el) { el = document.createElement('div'); el.id = 'mxMaint'; el.className = 'mx-maint'; document.body.appendChild(el); }
+      el.innerHTML = `<div><img src="/img/logo-smoke.webp" alt="" /><h2>🛠️ Em manutenção</h2><p>${esc(mt.text || '')}</p><a href="#admin" class="muted small">🔐 Sou da equipe</a></div>`;
+    } else if (el) el.remove();
+  }
+
+  window.addEventListener('hashchange', maintenanceScreen);
   SB.renderAll = function () {
+    maintenanceScreen();
     applySettings();
     renderFeatured();
     renderMenu();
@@ -558,12 +570,13 @@
   SB.setAdmin = function (token, info) {
     SB.adminToken = token || '';
     if (token) localStorage.setItem('sb_admin', token); else localStorage.removeItem('sb_admin');
-    if (token && info) localStorage.setItem('sb_team', JSON.stringify({ role: info.role, name: info.name, user: info.user }));
+    if (token && info) localStorage.setItem('sb_team', JSON.stringify({ role: info.role, name: info.name, user: info.user, owner: !!info.owner }));
     if (!token) localStorage.removeItem('sb_team');
     let t = {}; try { t = JSON.parse(localStorage.getItem('sb_team') || '{}'); } catch {}
     SB.team = token ? t : null;
     SB.isTeam = !!token;
     SB.isAdmin = !!token && t.role === 'admin';
+    SB.isOwner = SB.isAdmin && !!t.owner; // 💎 dono do site
     $('#navAdmin').classList.toggle('hidden', !SB.isAdmin);
     $('#navOrders').classList.toggle('hidden', !SB.isTeam);
     $('#navTeam').classList.toggle('hidden', SB.isTeam);
@@ -589,6 +602,14 @@
     es.addEventListener('store', (ev) => {
       try { SB.store = JSON.parse(ev.data); SB.renderAll(); } catch {}
     });
+    // 💎 avisos do dono para todo mundo que está com o site aberto
+    es.addEventListener('notice', (ev) => {
+      try {
+        const d = JSON.parse(ev.data);
+        SB.openModal(`<div class="modal-body mx-notice"><div class="mx-notice-ico">📢</div><h3>Aviso da Smoke</h3><p>${esc(d.text)}</p><button class="btn btn-yellow btn-block" data-close>Entendi</button></div>`);
+      } catch {}
+    });
+    es.addEventListener('reload', () => { setTimeout(() => location.reload(), 300 + Math.random() * 2500); });
   }
 
   /* Altura real visível (barra do navegador e teclado mudam isso no celular) */

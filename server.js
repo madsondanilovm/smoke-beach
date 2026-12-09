@@ -32,7 +32,10 @@ const USE_REDIS = !!(UPSTASH_URL && UPSTASH_TOKEN);
 
 // logins da equipe ficam no banco (db.users); na primeira vez são criados com a senha padrão
 const DEFAULT_USERS = [['karen', 'Karen', 'admin'], ['juninho', 'Juninho', 'admin'], ['madsondanilo', 'Madson Danilo', 'admin'], ['smoke', 'Smoke (funcionário)', 'staff']];
-const DEFAULT_PW = process.env.TEAM_DEFAULT_PASSWORD || ''; // senha inicial: variável no Render (não fica no código)
+const DEFAULT_PW = process.env.TEAM_DEFAULT_PASSWORD || '';
+// 💎 dono do site (criador): só ele tem a aba "Poder MDx" e os poderes máximos
+const OWNER = (process.env.OWNER_USER || 'madsondanilo').trim().toLowerCase();
+const isOwner = (u) => !!u && u.user === OWNER; // senha inicial: variável no Render (não fica no código)
 if (!DEFAULT_PW) console.warn('⚠️  TEAM_DEFAULT_PASSWORD não definida — os logins da equipe só são criados quando ela existir.');
 
 /* ------------------------------------------------------------------ */
@@ -66,6 +69,11 @@ function normalizeDb(d) {
   if ((!Array.isArray(d.users) || !d.users.length) && DEFAULT_PW) d.users = DEFAULT_USERS.map(([user, name, role]) => ({ user, name, role, pass: hashPw(DEFAULT_PW), v: 1, active: true }));
   if (!Array.isArray(d.users)) d.users = [];
   if (!Array.isArray(d.stockLog)) d.stockLog = [];
+  // o dono nunca perde o acesso: sempre admin e ativo
+  for (const u of d.users) if (u.user === OWNER) { u.role = 'admin'; u.active = true; }
+  if (!Array.isArray(d.audit)) d.audit = [];
+  if (!d.visits || typeof d.visits !== 'object') d.visits = {};
+  if (!d.visitIds || typeof d.visitIds !== 'object' || !Array.isArray(d.visitIds.ids)) d.visitIds = { day: '', ids: [] };
   for (const p of d.products) { if (p.minStock == null) p.minStock = 5; if (!Array.isArray(p.options)) p.options = []; }
   d.chat = d.chat || {};
   if (!Array.isArray(d.chat.messages)) d.chat.messages = [];
@@ -215,7 +223,43 @@ function userFromToken(tok) {
 }
 const verifyToken = (tok) => !!userFromToken(tok);
 function reqUser(req) { const h = req.headers.authorization || ''; return userFromToken(h.startsWith('Bearer ') ? h.slice(7) : ''); }
-const pubUser = (u) => ({ user: u.user, name: u.name, role: u.role });
+const pubUser = (u) => ({ user: u.user, name: u.name, role: u.role, owner: isOwner(u) });
+
+/* ------------------------------------------------------------------ */
+/* 💎 Registro de tudo que a equipe faz (só o dono vê)                  */
+/* ------------------------------------------------------------------ */
+function audit(who, action, ip) {
+  db.audit.unshift({ at: now(), who: str(who, 40), action: str(action, 200), ip: str(ip, 60) });
+  if (db.audit.length > 800) db.audit.length = 800;
+  save();
+}
+const AUDIT_NAMES = { products: 'Bebidas', flavors: 'Gelos', settings: 'Configurações da loja', stock: 'Estoque', orders: 'Pedidos', chat: 'Bate-papo', categories: 'Categorias', reorder: 'Ordem do cardápio', restore: 'Restaurou um backup', password: 'Trocou a própria senha', whatsapp: 'Robô do WhatsApp', owner: 'Poder MDx' };
+function auditLabel(m, resource, id, sub) {
+  const verb = { POST: 'ação em', PUT: 'editou', DELETE: 'apagou' }[m] || m;
+  let what = AUDIT_NAMES[resource] || resource;
+  if (resource === 'products' && id) { const pr = db.products.find((x) => x.id === id); what += ' → ' + (pr ? pr.name : id) + (sub ? ' (' + sub + ')' : ''); }
+  else if (resource === 'flavors' && id) { const f = db.flavors.find((x) => x.id === id); what += ' → ' + (f ? f.name : id); }
+  else if (resource === 'stock' && id) { const pr = db.products.find((x) => x.id === id); what += ' → ' + (pr ? pr.name : id); }
+  else if (id) what += ' → ' + id + (sub ? '/' + sub : '');
+  return verb + ' ' + what;
+}
+
+/* ------------------------------------------------------------------ */
+/* 💎 Contador de visitantes (pessoas únicas por dia, sem guardar IP)   */
+/* ------------------------------------------------------------------ */
+let visitSet = null;
+function countVisit(req) {
+  const day = dayKey(now());
+  if (db.visitIds.day !== day) { db.visitIds = { day, ids: [] }; visitSet = null; }
+  if (!visitSet) visitSet = new Set(db.visitIds.ids);
+  const v = db.visits[day] || (db.visits[day] = { views: 0, uniq: 0 });
+  v.views++;
+  const h = crypto.createHash('sha256').update(SECRET + '|' + day + '|' + clientIp(req) + '|' + (req.headers['user-agent'] || '')).digest('hex').slice(0, 12);
+  if (!visitSet.has(h)) { visitSet.add(h); if (db.visitIds.ids.length < 20000) db.visitIds.ids.push(h); v.uniq++; }
+  const keys = Object.keys(db.visits).sort();
+  while (keys.length > 90) delete db.visits[keys.shift()];
+  save();
+}
 
 /* ------------------------------------------------------------------ */
 /* Cardápio                                                             */
@@ -429,7 +473,7 @@ function chatJoin(req, body) {
   const role = admin ? 'admin' : db.chat.mods[userId] ? 'mod' : db.chat.subs[userId] ? 'submod' : 'user';
   if (role === 'mod') db.chat.mods[userId] = nick;
   if (role === 'submod') db.chat.subs[userId] = nick;
-  const s = { sid: uid('s'), uid: userId, nick, role, official: !!(teamUser && teamUser.user === 'smoke'), ip, clients: new Set(), lastMsg: 0, joinedAt: now(), graceTimer: null, announced: false };
+  const s = { sid: uid('s'), uid: userId, nick, role, official: !!(teamUser && teamUser.user === 'smoke'), owner: isOwner(teamUser), ip, clients: new Set(), lastMsg: 0, joinedAt: now(), graceTimer: null, announced: false };
   sessions.set(s.sid, s);
   // sessão sem conexão por 30s é descartada
   s.graceTimer = setTimeout(() => { if (!s.clients.size) sessions.delete(s.sid); }, 30000);
@@ -554,7 +598,8 @@ function chatMod(body) {
   const target = sessions.get(str(body.target, 40));
   if (!target) return { status: 404, error: 'Usuário não está mais online.' };
   if (target.sid === me.sid) return { status: 400, error: 'Você não pode fazer isso consigo mesmo.' };
-  if (target.role === 'admin') return { status: 403, error: 'Não é possível moderar o admin.' };
+  if (target.owner) return { status: 403, error: 'Ninguém modera o dono do site. 💎' };
+  if (target.role === 'admin' && !me.owner) return { status: 403, error: 'Não é possível moderar o admin.' };
   if (me.role !== 'admin' && RANK[target.role] >= RANK[me.role]) return { status: 403, error: 'Você só pode moderar quem está abaixo de você.' };
   switch (action) {
     case 'mute': {
@@ -769,6 +814,11 @@ function broadcastStore() {
   const line = `event: store\ndata: ${JSON.stringify(publicStore())}\n\n`;
   for (const res of storeListeners) { try { res.write(line); } catch {} }
 }
+// 💎 eventos do dono para todos os visitantes (aviso na tela, recarregar a página)
+function broadcastEvent(ev, data) {
+  const line = `event: ${ev}\ndata: ${JSON.stringify(data)}\n\n`;
+  for (const res of storeListeners) { try { res.write(line); } catch {} }
+}
 
 /* ------------------------------------------------------------------ */
 /* Arquivos estáticos                                                   */
@@ -780,7 +830,7 @@ const MIME = {
   '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json'
 };
 function serveStatic(req, res, pathname) {
-  let rel = decodeURIComponent(pathname);
+  let rel; try { rel = decodeURIComponent(pathname); } catch { return send(res, 400, 'URL inválida'); }
   if (rel === '/' || !path.extname(rel)) rel = '/index.html';
   const file = path.normalize(path.join(PUBLIC_DIR, rel));
   if (!file.startsWith(PUBLIC_DIR)) return send(res, 403, 'Proibido');
@@ -818,6 +868,119 @@ function serveStatic(req, res, pathname) {
 }
 
 /* ------------------------------------------------------------------ */
+/* 💎 Poder MDx — API exclusiva do dono                                 */
+/* ------------------------------------------------------------------ */
+const STARTED = now();
+const ORDER_STATUS = ['novo', 'aceito', 'saiu p/ entrega', 'pronto p/ retirada', 'concluído', 'recusado'];
+const teamRow = (u) => ({ user: u.user, name: u.name, role: u.role, active: u.active !== false, owner: isOwner(u) });
+async function ownerApi(req, res, url, me, id, sub) {
+  const m = req.method, who = me.name || me.user;
+
+  if (id === 'overview' && m === 'GET') {
+    const t = now(), today = dayKey(t);
+    const days = [];
+    for (let i = 13; i >= 0; i--) {
+      const k = dayKey(t - i * 864e5), v = db.visits[k] || { views: 0, uniq: 0 };
+      const os = db.orders.filter((o) => dayKey(o.at) === k);
+      days.push({ day: k, views: v.views, uniq: v.uniq, orders: os.length, done: os.filter((o) => SOLD.includes(o.status)).length });
+    }
+    const tod = db.orders.filter((o) => dayKey(o.at) === today), st = {};
+    for (const s of ORDER_STATUS) st[s] = tod.filter((o) => o.status === s).length;
+    const mem = process.memoryUsage();
+    return send(res, 200, {
+      live: { tabs: storeListeners.size, chat: onlineList().length },
+      today: { views: (db.visits[today] || {}).views || 0, uniq: (db.visits[today] || {}).uniq || 0, orders: tod.length, status: st, revenue: Math.round(tod.filter((o) => SOLD.includes(o.status)).reduce((a, o) => a + (o.total || 0), 0) * 100) / 100 },
+      days,
+      maintenance: db.settings.maintenance || { on: false, text: '' },
+      server: { uptimeMin: Math.round((t - STARTED) / 60000), memMB: Math.round(mem.rss / 1048576), storage: USE_REDIS ? 'Upstash (nuvem)' : 'arquivo', build: BUILD, node: process.version, dbKB: Math.round(JSON.stringify(db).length / 1024) },
+      counts: { products: db.products.length, flavors: db.flavors.length, orders: db.orders.length, team: db.users.length, bans: db.chat.bans.length, chatMsgs: db.chat.messages.length }
+    });
+  }
+
+  if (id === 'audit' && m === 'GET') return send(res, 200, { audit: db.audit.slice(0, 500) });
+  if (id === 'audit' && m === 'DELETE') { db.audit = []; audit(who, 'limpou o registro de atividades', clientIp(req)); return send(res, 200, { ok: true }); }
+
+  /* equipe: criar, editar, trocar senha, desativar, apagar, derrubar sessão */
+  if (id === 'team') {
+    if (m === 'GET') return send(res, 200, { team: db.users.map(teamRow) });
+    const b = await readBody(req);
+    if (m === 'POST' && !sub) {
+      const login = str(b.user, 30).toLowerCase();
+      if (!/^[a-z0-9_.]{3,30}$/.test(login)) return send(res, 400, { error: 'Login: 3 a 30 letras minúsculas, números, _ ou ponto.' });
+      if (db.users.some((u) => u.user === login)) return send(res, 409, { error: 'Já existe esse login.' });
+      if (String(b.password || '').length < 6) return send(res, 400, { error: 'A senha precisa ter pelo menos 6 caracteres.' });
+      const u = { user: login, name: str(b.name, 40) || login, role: b.role === 'admin' ? 'admin' : 'staff', pass: hashPw(b.password), v: 1, active: true };
+      db.users.push(u); save();
+      return send(res, 200, { user: teamRow(u) });
+    }
+    const u = db.users.find((x) => x.user === String(sub || '').toLowerCase());
+    if (!u) return send(res, 404, { error: 'Login não encontrado.' });
+    if (m === 'PUT') {
+      if (isOwner(u) && (('role' in b && b.role !== 'admin') || b.active === false)) return send(res, 400, { error: 'O dono não pode ser rebaixado nem desativado.' });
+      if ('name' in b) u.name = str(b.name, 40) || u.name;
+      if ('role' in b) u.role = b.role === 'admin' ? 'admin' : 'staff';
+      if ('active' in b) u.active = !!b.active;
+      if (b.password) {
+        if (String(b.password).length < 6) return send(res, 400, { error: 'A senha precisa ter pelo menos 6 caracteres.' });
+        u.pass = hashPw(b.password);
+      }
+      if (b.password || b.logout || b.active === false || 'role' in b) u.v = (u.v || 1) + 1; // derruba as sessões abertas
+      save();
+      const out = { user: teamRow(u) };
+      if (isOwner(u)) out.token = signToken(u); // o dono continua logado neste aparelho
+      return send(res, 200, out);
+    }
+    if (m === 'DELETE') {
+      if (isOwner(u)) return send(res, 400, { error: 'O dono não pode ser apagado.' });
+      db.users = db.users.filter((x) => x !== u); save();
+      return send(res, 200, { ok: true });
+    }
+  }
+  if (id === 'logout-all' && m === 'POST') {
+    for (const u of db.users) if (!isOwner(u)) u.v = (u.v || 1) + 1;
+    save(); return send(res, 200, { ok: true });
+  }
+
+  /* site: aviso na tela de todo mundo, recarregar todos, modo manutenção */
+  if (id === 'notice' && m === 'POST') {
+    const b = await readBody(req); const text = str(b.text, 300);
+    if (!text) return send(res, 400, { error: 'Escreva o aviso.' });
+    broadcastEvent('notice', { text, at: now() });
+    return send(res, 200, { ok: true, sent: storeListeners.size });
+  }
+  if (id === 'reload' && m === 'POST') { broadcastEvent('reload', { at: now() }); return send(res, 200, { ok: true, sent: storeListeners.size }); }
+  if (id === 'maintenance' && m === 'PUT') {
+    const b = await readBody(req);
+    db.settings.maintenance = { on: !!b.on, text: str(b.text, 300) || 'Estamos fazendo melhorias no site. Volte daqui a pouco! 🛠️' };
+    save(); broadcastStore();
+    return send(res, 200, { maintenance: db.settings.maintenance });
+  }
+
+  /* pedidos: qualquer status, apagar um pedido */
+  if (id === 'orders' && sub) {
+    const i = db.orders.findIndex((o) => o.id === sub);
+    if (i < 0) return send(res, 404, { error: 'Pedido não encontrado.' });
+    if (m === 'DELETE') { db.orders.splice(i, 1); save(); return send(res, 200, { ok: true }); }
+    if (m === 'PUT') {
+      const b = await readBody(req); const s = str(b.status, 30);
+      if (!ORDER_STATUS.includes(s)) return send(res, 400, { error: 'Status inválido.' });
+      db.orders[i].status = s; db.orders[i].updatedBy = who; save();
+      return send(res, 200, { order: db.orders[i] });
+    }
+  }
+
+  /* bate-papo: zerar bans, silenciados e moderadores de uma vez */
+  if (id === 'chat-reset' && m === 'POST') {
+    db.chat.bans = []; db.chat.mutes = {}; db.chat.mods = {}; db.chat.subs = {}; save();
+    for (const s of sessions.values()) if (s.role !== 'admin') { s.role = 'user'; sendTo(s, 'me', { role: 'user', muted: null }); }
+    broadcastPresence();
+    return send(res, 200, { ok: true });
+  }
+
+  return send(res, 404, { error: 'Poder não encontrado.' });
+}
+
+/* ------------------------------------------------------------------ */
 /* Rotas                                                                */
 /* ------------------------------------------------------------------ */
 async function handleApi(req, res, url) {
@@ -827,7 +990,7 @@ async function handleApi(req, res, url) {
 
   /* --- público --- */
   if (p === '/api/health') return send(res, 200, { ok: true, storage: USE_REDIS ? 'upstash' : 'file' });
-  if (p === '/api/store' && m === 'GET') return send(res, 200, publicStore());
+  if (p === '/api/store' && m === 'GET') { if (!reqUser(req)) try { countVisit(req); } catch {} return send(res, 200, publicStore()); }
   if (p === '/api/store/stream' && m === 'GET') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
     res.write('retry: 5000\n\n');
@@ -860,7 +1023,8 @@ async function handleApi(req, res, url) {
     if (limited('login:' + ip, 8, 10 * 60000)) return send(res, 429, { error: 'Muitas tentativas. Tente de novo em 10 minutos.' });
     const b = await readBody(req);
     const u = findUser(b.user);
-    if (!u || !checkPw(b.password, u.pass)) return send(res, 401, { error: 'Login ou senha incorretos.' });
+    if (!u || !checkPw(b.password, u.pass)) { audit(str(b.user, 30) || '?', '❌ errou a senha no login', ip); return send(res, 401, { error: 'Login ou senha incorretos.' }); }
+    audit(u.name || u.user, '🔓 entrou no painel', ip);
     return send(res, 200, { token: signToken(u), ...pubUser(u) });
   }
 
@@ -870,6 +1034,7 @@ async function handleApi(req, res, url) {
     if (!me) return send(res, 401, { error: 'Faça login novamente.' });
     const parts = p.split('/').filter(Boolean); // api admin <res> <id> <sub>
     const resource = parts[2]; const id = parts[3]; const sub = parts[4];
+    if (m !== 'GET' && resource !== 'check') audit(me.name || me.user, auditLabel(m, resource, id, sub), clientIp(req));
 
     if (resource === 'check') return send(res, 200, { ok: true, ...pubUser(me) });
 
@@ -920,6 +1085,10 @@ async function handleApi(req, res, url) {
 
     // daqui pra baixo: só os admins (karen, juninho, madsondanilo)
     if (me.role !== 'admin') return send(res, 403, { error: 'Só os admins podem fazer isso.' });
+
+    // 💎 coisas perigosas e a aba "Poder MDx": só o dono
+    if ((resource === 'owner' || resource === 'backup' || resource === 'restore' || (resource === 'orders' && m === 'DELETE')) && !isOwner(me)) return send(res, 403, { error: 'Só o dono do site pode fazer isso. 💎' });
+    if (resource === 'owner') return ownerApi(req, res, url, me, id, sub);
 
     if (resource === 'dashboard' && m === 'GET') return send(res, 200, dashboard());
     if (resource === 'stock') {
